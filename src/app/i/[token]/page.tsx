@@ -7,6 +7,7 @@ import { investorSession } from '@/lib/server/session';
 import { statusOf } from '@/lib/status';
 import { fmtDate, fmtDateTime, firstName, maskEmail } from '@/lib/format';
 import KycApp from '@/components/form/KycApp';
+import { ConfirmProvider } from '@/components/ui/Confirm';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Nanma Mall KYC', referrer: 'no-referrer' };
@@ -48,6 +49,7 @@ export default async function InvestorLink({ params }: { params: Promise<{ token
   return (
     <>
       <IconSprite />
+      <ConfirmProvider>
       <KycApp
         token={token}
         name={inv.name}
@@ -59,6 +61,7 @@ export default async function InvestorLink({ params }: { params: Promise<{ token
         submitted={st === 'done' ? { reference: inv.reference || '' } : null}
         sign={{ drawn: s.signDrawn, typed: s.signTyped }}
       />
+      </ConfirmProvider>
     </>
   );
 }

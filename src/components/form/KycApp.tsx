@@ -14,6 +14,7 @@ import { OtpInput } from './Otp';
 import { SignPad, typedToPng, type SignPadHandle } from './SignPad';
 import { Select } from '../ui/Select';
 import { DownloadButton } from '../ui/DownloadButton';
+import { useConfirm } from '../ui/Confirm';
 
 type View = 'welcome' | 'verify' | 1 | 2 | 3 | 4 | 5 | 'done';
 type Props = {
@@ -137,14 +138,26 @@ export default function KycApp(p: Props) {
     <header className="band"><div className="wrap">
       <div className="bar">
         <div className="logo"><svg><use href="#logo" /></svg><div><b>NANMA MALL</b><small>Thodupuzha LLP</small></div></div>
-        <div className="secure"><I id="lock" /><span>Private link ·</span> <span className="tnum" style={{ display: 'inline' }}>{view === 'done' ? 'Submitted' : p.left}</span></div>
-      </div>
-      <div>{step ? (
-        <div className="prog">
-          <div className="row"><b>{STEPS[step - 1]}</b><span className="tnum">Step {step} of 5</span></div>
-          <div className="segs">{STEPS.map((s, i) => <i key={s} className={i + 1 < step ? 'done' : i + 1 === step ? 'on' : ''} />)}</div>
-        </div>
+        <span className="htag">Investor KYC</span>
+        <div className="hmid">{step ? (
+        <nav className="stepper" aria-label={`Step ${step} of ${STEPS.length}`}><ol>
+          {STEPS.map((s, i) => {
+            const n = i + 1;
+            const reached = Math.max(stepRef.current, step);
+            const st = n === step ? 'on' : n < reached ? 'done' : 'todo';
+            const inner = <><span className="dot">{st === 'done' ? <I id="check" /> : n}</span><span className="lbl">{s}</span></>;
+            return (
+              <li key={s} className={st} aria-current={st === 'on' ? 'step' : undefined}>
+                {st === 'done'
+                  ? <button type="button" className="sbtn" onClick={() => goStep(n)} disabled={nav !== null} aria-label={`${s}, done. Go to this step`}>{inner}</button>
+                  : <span className="sbtn">{inner}</span>}
+              </li>
+            );
+          })}
+        </ol></nav>
       ) : <h1>{heads[view as string]}</h1>}</div>
+        <div className={`secure${view === 'done' ? ' ok' : ''}`}><I id={view === 'done' ? 'check' : 'lock'} /><span>{view === 'done' ? 'Submitted' : 'Private link ·'}</span>{view === 'done' ? null : <b className="tnum">{p.left}</b>}</div>
+      </div>
     </div></header>
   );
 
@@ -154,13 +167,27 @@ export default function KycApp(p: Props) {
       <button type="button" className="btn primary" onClick={onNext ?? (() => goStep(n + 1))} disabled={busy || nav !== null} aria-busy={busy || nav === n + 1}>{next}</button>
     </div>
   );
-  const savedLine = <p className="saved"><I id={saving === 'error' ? 'clock' : 'check'} />{saving === 'saving' ? 'Saving…' : saving === 'error' ? "Couldn't save. We'll try again." : 'Saved automatically'}</p>;
+  // Autosave status: a small toast in the bottom-right. "Saved" fades after a moment; errors stay until the next save works.
+  const [saveShown, setSaveShown] = useState(false);
+  useEffect(() => {
+    if (saving === 'idle') return;
+    setSaveShown(true);
+    if (saving !== 'saved') return;
+    const t = setTimeout(() => setSaveShown(false), 2500);
+    return () => clearTimeout(t);
+  }, [saving]);
+  const saveToast = typeof view === 'number' && saving !== 'idle' ? (
+    <div className={`savetoast s-${saving}${saveShown ? '' : ' out'}`} role="status" aria-live="polite">
+      {saving === 'saving' ? <span className="spin" aria-hidden="true" /> : <I id={saving === 'error' ? 'clock' : 'check'} />}
+      {saving === 'saving' ? 'Saving…' : saving === 'error' ? "Couldn't save. We'll try again." : 'Saved automatically'}
+    </div>
+  ) : null;
   const bannerEl = banner ? <div className="banner" role="alert">{banner}</div> : null;
 
   /* ---------- field helpers ---------- */
   const Err = ({ k }: { k: string }) => (errors[k] ? <span className="ferr">{errors[k]}</span> : null);
-  const text = (k: string, label: string, o: { req?: boolean; hint?: React.ReactNode; full?: boolean; type?: string; mode?: React.HTMLAttributes<HTMLInputElement>['inputMode']; ph?: string; upper?: boolean; ok?: React.ReactNode; auto?: string } = {}) => (
-    <div className={`f${o.full ? ' full' : ''}`}>
+  const text = (k: string, label: string, o: { req?: boolean; hint?: React.ReactNode; full?: boolean; wide?: boolean; type?: string; mode?: React.HTMLAttributes<HTMLInputElement>['inputMode']; ph?: string; upper?: boolean; ok?: React.ReactNode; auto?: string } = {}) => (
+    <div className={`f${o.full ? ' full' : ''}${o.wide ? ' wide' : ''}`}>
       <label htmlFor={`f-${k}`}>{label} {o.req ? <i>*</i> : null}</label>
       <input id={`f-${k}`} className={errors[k] ? 'bad' : undefined} type={o.type || 'text'} inputMode={o.mode} placeholder={o.ph} autoComplete={o.auto || 'off'}
         value={val(k) || ''} onChange={(e) => set(k, o.upper ? e.target.value.toUpperCase() : e.target.value)}
@@ -226,7 +253,7 @@ export default function KycApp(p: Props) {
         <h3 className="gtitle"><span className="n">A</span>Who is investing?</h3>
         <div className={`choices three${errors.category ? ' bad' : ''}`} role="radiogroup" aria-label="Who is investing?">
           {CATEGORIES.map((c, i) => (
-            <label key={c.key} className="choice" style={i === CATEGORIES.length - 1 ? { gridColumn: '1/-1' } : undefined}>
+            <label key={c.key} className={`choice${i === CATEGORIES.length - 1 ? ' last' : ''}`}>
               <input type="radio" name="cat" checked={data.category === c.key} onChange={() => {
                 set('category', c.key);
                 if (!['ind', 'nri'].includes(c.key)) set('residentialStatus', 'entity');
@@ -238,15 +265,15 @@ export default function KycApp(p: Props) {
       </div>
       <div className="group">
         <h3 className="gtitle"><span className="n">B</span>Your details</h3>
-        <div className="fields two">
-          {text('name', 'Name of investor or entity, as on PAN', { req: true, full: true, auto: 'name' })}
+        <div className="fields two cols3">
+          {text('name', 'Name of investor or entity, as on PAN', { req: true, auto: 'name' })}
           {text('pan', 'PAN', { req: true, upper: true, ok: data.pan && PAN_RE.test(data.pan) ? 'Format looks right' : undefined })}
           {text('dob', 'Date of birth or incorporation', { req: true, type: 'date' })}
           <div className="f"><label htmlFor="f-email">Email</label><input id="f-email" value={email} readOnly /><span className="ok"><I id="check" />Verified</span></div>
           {text('mobile', 'Mobile number', { req: true, type: 'tel', mode: 'tel', hint: 'Include the country code.', auto: 'tel' })}
+          {seg('residentialStatus', 'Residential status', RESIDENTIAL.map((r) => ({ key: r.key, label: r.label })), { req: true, hint: 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
           <div className="f full"><label htmlFor="f-address">Address for service <i>*</i></label>
             <textarea id="f-address" rows={2} className={errors.address ? 'bad' : undefined} value={data.address || ''} onChange={(e) => set('address', e.target.value)} /><Err k="address" /></div>
-          {seg('residentialStatus', 'Residential status', RESIDENTIAL.map((r) => ({ key: r.key, label: r.label })), { req: true, full: true, hint: 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
         </div>
       </div>
       <div className="group">
@@ -254,11 +281,11 @@ export default function KycApp(p: Props) {
         <div className="fields two">
           {money('contribution', 'Proposed contribution', { req: true, words: true })}
           <div className="f"><label htmlFor="f-pius">Number of PIUs <i>*</i></label><input id="f-pius" className={`tnum${errors.pius ? ' bad' : ''}`} inputMode="numeric" value={data.pius || ''} onChange={(e) => set('pius', e.target.value.replace(/\D/g, '').slice(0, 5))} /><Err k="pius" /></div>
-          <div className="f full"><span className="lbl">Where is the money from? <i>*</i></span>
+          <div className="f wide"><span className="lbl">Where is the money from? <i>*</i></span>
             <div className="tags">{SOURCES.map((s) => (
               <label key={s} className="tag"><input type="checkbox" checked={!!data.sources?.includes(s)} onChange={(e) => set('sources', e.target.checked ? [...(data.sources || []), s] : (data.sources || []).filter((x) => x !== s))} />{s}</label>
             ))}</div><Err k="sources" /></div>
-          {data.sources?.includes('Other') ? text('sourceOther', 'If other, please specify', { full: true, req: true, ph: 'e.g. maturity of fixed deposit' }) : null}
+          {data.sources?.includes('Other') ? text('sourceOther', 'If other, please specify', { wide: true, req: true, ph: 'e.g. maturity of fixed deposit' }) : null}
         </div>
       </div>
       <div className="group">
@@ -269,7 +296,6 @@ export default function KycApp(p: Props) {
         </div>
       </div>
       {actions(1)}
-      {savedLine}
     </div>
   );
 
@@ -300,7 +326,6 @@ export default function KycApp(p: Props) {
           <div className="docs">{B.map(card)}</div>
         </div>
         {actions(2)}
-        {savedLine}
       </div>
     );
   }
@@ -357,7 +382,6 @@ export default function KycApp(p: Props) {
           )}
         </div>
         {actions(3)}
-        {savedLine}
       </div>
     );
   }
@@ -368,11 +392,11 @@ export default function KycApp(p: Props) {
         {bannerEl}
         <h2 className="h2">Please read and confirm</h2>
         <p className="sub">Tap each one to agree.</p>
-        {DECLARATIONS.map((x) => (
+        <div className="decls">{DECLARATIONS.map((x) => (
           <label key={x.key} className={`decl${errors[`decl.${x.key}`] ? ' bad' : ''}`}>
             <input type="checkbox" checked={!!data.decl?.[x.key]} onChange={(e) => set(`decl.${x.key}`, e.target.checked)} />
             <span><b>{x.title}</b><p>{x.text}</p></span></label>
-        ))}
+        ))}</div>
         <div className="group">
           <div className="fields two">
             {text('place', 'Place', { req: true })}
@@ -395,6 +419,7 @@ export default function KycApp(p: Props) {
     <>
       {header}
       <main className="wrap">{body ?? <div className="card center"><p className="sub" style={{ margin: 0 }}>Loading…</p></div>}</main>
+      {saveToast}
       <footer className="wrap">Nanma Mall Thodupuzha LLP · Your details are used only for investor admission and KYC.</footer>
     </>
   );
@@ -410,6 +435,7 @@ function Welcome({ p, onStart }: { p: Props; onStart: () => void }) {
           <div className="fact"><small>Takes about</small><b>15 minutes</b></div>
           <div className="fact"><small>Link open until</small><b className="tnum">{p.openUntil}</b></div>
         </div>
+        <div className="wgrid"><div>
         <h2 className="h2">Keep these ready</h2>
         <p className="sub">Clear phone photos are fine. You can stop and come back with the same link.</p>
         <ul className="need">
@@ -417,11 +443,11 @@ function Welcome({ p, onStart }: { p: Props; onStart: () => void }) {
           <li><span className="ico"><I id="cam" /></span><span><b>A recent photo and your signature</b><small>Photo of you, and your signature on white paper</small></span></li>
           <li><span className="ico"><I id="bank" /></span><span><b>Bank statements</b><small>For the account you will pay from and receive into</small></span></li>
           <li><span className="ico"><I id="user" /></span><span><b>Nominee details</b><small>Name, relationship, PAN and ID proof</small></span></li>
-        </ul>
+        </ul></div>
         <div className="group">
           <h2 className="h2" style={{ marginBottom: 10 }}>What happens</h2>
           <ol className="steplist"><li>Confirm your email with a code</li><li>Fill in your details and upload documents</li><li>Sign on screen and submit</li><li>Download your KYC PDF</li></ol>
-        </div>
+        </div></div>
         <div className="actions"><button type="button" className="btn primary block" onClick={onStart}>Start my KYC <I id="arrow" /></button></div>
         <p className="saved"><I id="lock" />This link is only for {p.name}. Please don&apos;t forward it.</p>
       </div>
@@ -488,6 +514,7 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
   const [sending, setSending] = useState(false);
   const [back, setBack] = useState(false);
   const pad = useRef<SignPadHandle>(null);
+  const confirm = useConfirm();
 
   const sendCode = useCallback(async () => {
     setSending(true);
@@ -514,6 +541,12 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
       if (code.length !== 6) { setErr('Enter the 6-digit code we emailed you.'); return; }
       signature = await typedToPng(typed.trim());
     }
+    const go = await confirm({
+      title: 'Submit your application?',
+      body: 'Your signed KYC form and documents go to Nanma Mall Thodupuzha LLP. You can’t change anything after this.',
+      confirmLabel: 'Submit', cancelLabel: 'Check again',
+    });
+    if (!go) return;
     setBusy(true);
     try {
       const r = await api(`/api/i/${p.token}/submit`, 'POST', { method: mode === 'type' ? 'typed' : 'drawn', signature, typedName: typed.trim(), code });

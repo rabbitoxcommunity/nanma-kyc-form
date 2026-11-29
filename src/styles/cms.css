@@ -25,7 +25,7 @@
   --r:16px;
 }
 *{box-sizing:border-box}
-html,body{background:var(--page)}
+html,body{background:var(--page);margin:0}
 body{font-family:var(--font);color:var(--ink);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--band)}
 a{color:inherit;text-decoration:none}
@@ -424,12 +424,13 @@ main{margin-top:22px!important}
 .head .hsub{display:none!important}
 
 /* Auth pages */
-.auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.auth{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .auth-brand{background:var(--band);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:48px;position:relative;overflow:hidden}
 .auth-brand::after{content:"";position:absolute;right:-160px;bottom:-200px;width:520px;height:520px;border-radius:50%;border:70px solid rgba(255,255,255,.04)}
 .auth-logo{width:220px;height:auto;color:#fff;position:relative;z-index:1}
 .auth-brand p{margin:0;color:rgba(255,255,255,.7);font-size:14px;text-align:center;max-width:30ch;position:relative;z-index:1}
-.auth-main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:var(--card)}
+.auth-main{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow-y:auto;padding:32px max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--card)}
+.auth-main .auth-card{margin-top:auto}
 .auth-mark{display:none;width:96px;height:auto;color:var(--accent);margin-bottom:28px}
 .auth-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:18px}
 .auth-card h1{font-size:26px;font-weight:800;margin:0;letter-spacing:-.01em}
@@ -453,8 +454,8 @@ main{margin-top:22px!important}
 .auth .otp input{height:56px;text-align:center;font:inherit;font-size:22px;font-weight:700;border:1.5px solid var(--line);background:var(--field);border-radius:12px;outline:none;width:100%;min-width:0;color:var(--ink)}
 .auth .otp input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px var(--accent-tint)}
 .auth-ok{display:flex;gap:10px;align-items:center;background:var(--accent-tint);color:var(--accent-deep);padding:12px 14px;border-radius:12px;font-size:13.5px;font-weight:600}
-.auth-foot{margin:40px 0 0;font-size:12px;color:var(--muted)}
-@media (max-width:860px){.auth{grid-template-columns:1fr}.auth-brand{display:none}.auth-mark{display:block}.auth-main{justify-content:flex-start;padding-top:56px}}
+.auth-foot{margin:auto 0 0;padding-top:28px;font-size:12px;color:var(--muted)}
+@media (max-width:860px){.auth{grid-template-columns:1fr}.auth-brand{display:none}.auth-mark{display:block}.auth-mark{margin:auto 0 24px;width:80px}.auth-main .auth-card{margin-top:0}}
 .phone{display:grid;grid-template-columns:minmax(0,132px) minmax(0,1fr);gap:8px}
 /* Brand: Nanma Mall blue */
 .drawer .logo svg,.mail .mh svg{color:#fff}
@@ -486,3 +487,25 @@ main{margin-top:22px!important}
 
 /* react-select (components/ui/Select): keep the generic .f input rules off its inner search input. */
 .f .rs__control input,.f .rs__control input:focus{height:auto;border:0;background:transparent;padding:0;box-shadow:none;border-radius:0;font-size:inherit}
+
+/* Confirmation dialog (components/ui/Confirm) */
+.cmodal{position:fixed;inset:0;z-index:1050;display:grid;place-items:center;padding:16px;background:rgba(8,20,50,.5);animation:cm-fade .15s ease}
+.cbox{--cc:var(--accent);--ct:var(--accent-tint);width:100%;max-width:420px;background:var(--card);border-radius:18px;padding:26px 24px 22px;box-shadow:0 30px 70px -20px rgba(8,20,50,.55);text-align:center;animation:cm-pop .2s cubic-bezier(.2,.9,.3,1.2)}
+.cbox.danger{--cc:var(--red);--ct:#FDECEA}
+.cbox .cico{width:52px;height:52px;border-radius:16px;background:var(--ct);color:var(--cc);display:grid;place-items:center;margin:0 auto 14px}
+.cbox .cico svg{width:26px;height:26px}
+.cbox h2{margin:0 0 8px;font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.cbox .cbody{font-size:14px;line-height:1.55;color:var(--muted)}
+.cbox .cbody b{color:var(--ink)}
+.cbox .cact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.cbox .cact .btn{width:100%;height:46px;padding:0 14px}
+.btn.danger{background:var(--red);color:#fff;box-shadow:0 6px 16px -6px rgba(207,64,56,.7)}
+.btn.danger:hover{background:#b3342d}
+@keyframes cm-fade{from{opacity:0}}
+@keyframes cm-pop{from{opacity:0;transform:translateY(8px) scale(.97)}}
+@media (max-width:480px){.cmodal{place-items:end center;padding:12px}.cbox{max-width:none;border-radius:20px}}
+@media (prefers-reduced-motion:reduce){.cmodal,.cbox{animation:none}}
+
+
+/* Sidebar logo: breathing room above and below, with a divider underneath. */
+.drawer .sheet .logo,.drawer .sheet .logo[class]{padding:10px 8px 22px;margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.12)}

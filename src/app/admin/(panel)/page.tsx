@@ -65,7 +65,7 @@ export default async function Dashboard() {
             {expiring.length ? <ul className="mini-list">{expiring.map((r) => (
               <li key={r.id}><Link href={`/admin/investors/${r.id}`}><span className="ini sm" style={{ background: STATUS_TINT[r.status][0], color: STATUS_TINT[r.status][1] }}>{initials(r.name)}</span>
                 <span className="t"><b>{r.name}</b><small>{r.status === 'prog' ? `Step ${Math.max(1, r.step)} of 5` : 'Not opened'} · closes {fmtShort(r.expiresAt)}</small></span></Link>
-                <ActionButton id={r.id} action="extend" className="btn ghost sm">Extend</ActionButton></li>
+                <ActionButton id={r.id} action="extend" name={r.name} className="btn ghost sm">Extend</ActionButton></li>
             ))}</ul> : <p className="muted" style={{ margin: 0 }}>No open links close in the next 7 days.</p>}
           </div>
           <div className="card pad">

@@ -96,10 +96,10 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
       actions={done ? <>
         <AskDocs id={id} name={inv.name} />
         {inv.verifiedAt
-          ? <ActionButton id={id} action="unverify" className="btn ghost" confirm="Tap again to remove"><I id="check" />Verified {fmtDate(inv.verifiedAt)}</ActionButton>
-          : <ActionButton id={id} action="verify" className="btn primary"><I id="check" />Mark verified</ActionButton>}
-      </> : st === 'exp' || st === 'rev' ? <ActionButton id={id} action="resend" className="btn primary"><I id="send" />Send new link</ActionButton>
-        : <ActionButton id={id} action="remind" className="btn primary"><I id="send" />Send reminder</ActionButton>}
+          ? <ActionButton id={id} action="unverify" name={inv.name} className="btn ghost"><I id="check" />Verified {fmtDate(inv.verifiedAt)}</ActionButton>
+          : <ActionButton id={id} action="verify" name={inv.name} className="btn primary"><I id="check" />Mark verified</ActionButton>}
+      </> : st === 'exp' || st === 'rev' ? <ActionButton id={id} action="resend" name={inv.name} className="btn primary"><I id="send" />Send new link</ActionButton>
+        : <ActionButton id={id} action="remind" name={inv.name} className="btn primary"><I id="send" />Send reminder</ActionButton>}
     />
   );
 
@@ -115,9 +115,9 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
             <div className="card pad"><p className="ptitle"><I id="link" />Link</p>
               <dl className="kv"><dt>Status</dt><dd>{done ? 'Closed after submit' : st === 'exp' ? 'Expired' : st === 'rev' ? 'Revoked' : 'Open'}</dd><dt>Expires</dt><dd>{fmtDateTime(inv.expiresAt)}</dd><dt>Use</dt><dd>One investor only</dd>{inv.reference ? <><dt>Reference</dt><dd>{inv.reference}</dd></> : null}</dl>
               {!done ? <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
-                <ActionButton id={id} action="resend"><I id="send" />{st === 'exp' || st === 'rev' ? 'Send new link' : 'Resend link'}</ActionButton>
-                {st !== 'rev' ? <ActionButton id={id} action="extend"><I id="cal" />Extend 7 days</ActionButton> : null}
-                {st !== 'rev' ? <ActionButton id={id} action="revoke" confirm="Tap again to revoke"><I id="lock" />Revoke link</ActionButton> : null}
+                <ActionButton id={id} action="resend" name={inv.name}><I id="send" />{st === 'exp' || st === 'rev' ? 'Send new link' : 'Resend link'}</ActionButton>
+                {st !== 'rev' ? <ActionButton id={id} action="extend" name={inv.name}><I id="cal" />Extend 7 days</ActionButton> : null}
+                {st !== 'rev' ? <ActionButton id={id} action="revoke" name={inv.name}><I id="lock" />Revoke link</ActionButton> : null}
               </div> : null}
             </div>
             <div className="card pad"><p className="ptitle"><I id="pen" />Internal note</p><NoteBox id={id} initial={inv.note || ''} /></div>
