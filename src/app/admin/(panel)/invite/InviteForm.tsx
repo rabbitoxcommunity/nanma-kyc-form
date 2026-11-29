@@ -7,6 +7,8 @@ import { api } from '@/lib/client';
 import { useToast } from '@/components/cms/Toast';
 import { CATEGORIES } from '@/lib/form-config';
 import { istDateInput } from '@/lib/format';
+import { Select } from '@/components/ui/Select';
+import { LinkPending } from '@/components/ui/LinkPending';
 
 const plus = (days: number) => istDateInput(new Date(Date.now() + days * 86400_000));
 const nice = (date: string, time: string) => {
@@ -46,7 +48,7 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
     finally { setBusy(false); }
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(link!); toast('Link copied'); } catch { toast('Select the link to copy it'); }
+    try { await navigator.clipboard.writeText(link!); toast('Link copied'); } catch { toast('Select the link to copy it', 'info'); }
   };
 
   return (
@@ -58,7 +60,8 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
             <div className="f"><label htmlFor="c-name">Investor or entity name <i>*</i></label><input id="c-name" name="name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
             <div className="f"><label htmlFor="c-email">Email <i>*</i></label><input id="c-email" name="email" type="email" required /><span className="hint">The link and every OTP go here.</span></div>
             <div className="f"><label htmlFor="c-mob">Mobile number <i>*</i></label><input id="c-mob" name="mobile" type="tel" inputMode="tel" autoComplete="tel" required /><span className="hint">Include the country code, for example +91 98765 43210.</span></div>
-            <div className="f"><label htmlFor="c-cat">Category</label><select id="c-cat" name="category" defaultValue=""><option value="">Let investor choose</option>{CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></div>
+            <div className="f"><label htmlFor="c-cat">Category</label><Select id="c-cat" name="category" defaultValue="" height={48}
+              options={[{ value: '', label: 'Let investor choose' }, ...CATEGORIES.map((c) => ({ value: c.key, label: c.label }))]} /></div>
           </div>
         </div>
         <div className="group">
@@ -74,8 +77,8 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
         </div>
         {err ? <p className="form-err" style={{ marginTop: 18 }} role="alert">{err}</p> : null}
         <div className="actions">
-          <button className="btn primary" type="submit" disabled={busy || left === 0}><I id="send" />{busy ? 'Sending…' : 'Create and send link'}</button>
-          <Link className="btn ghost" href="/admin/investors">Cancel</Link>
+          <button className="btn primary" type="submit" disabled={busy || left === 0} aria-busy={busy}><I id="send" />{busy ? 'Sending…' : 'Create and send link'}</button>
+          <Link className="btn ghost" href="/admin/investors"><LinkPending />Cancel</Link>
         </div>
         {link ? <div className="linkbox"><code>{link}</code><button type="button" className="btn ghost sm" onClick={copy}><I id="copy" />Copy</button></div> : null}
       </form>

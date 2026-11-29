@@ -297,7 +297,26 @@ main{margin-top:-62px;position:relative;z-index:2;padding-bottom:48px}
 .drawer .sheet .cap{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.4);padding:0 14px;margin:4px 0 2px}
 .drawer .sheet .foot{margin-top:auto;font-size:13px;color:rgba(255,255,255,.6)}
 
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));background:#1c1c1c;color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;z-index:90;max-width:calc(100% - 32px);text-align:center}
+/* Toasts: stacked cards, top right (top centre on phones). */
+.toasts{position:fixed;top:calc(20px + env(safe-area-inset-top,0px));right:20px;z-index:1100;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100% - 32px));pointer-events:none}
+.toast{--tc:var(--accent);--tt:var(--accent-tint);position:relative;overflow:hidden;pointer-events:auto;display:flex;align-items:flex-start;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px 16px 14px;box-shadow:0 18px 40px -14px rgba(11,42,111,.35),0 2px 6px rgba(19,26,44,.06);animation:toast-in .22s cubic-bezier(.2,.9,.3,1.2)}
+.toast.t-error{--tc:var(--red);--tt:var(--red-tint)}
+.toast.t-info{--tc:var(--band-2);--tt:var(--accent-tint)}
+.toast.out{animation:toast-out .2s ease forwards}
+.toast .tico{flex:none;width:34px;height:34px;border-radius:10px;background:var(--tt);color:var(--tc);display:grid;place-items:center}
+.toast .tico svg{width:18px;height:18px}
+.toast .tmsg{flex:1;min-width:0;font-size:13.5px;line-height:1.45;color:var(--ink-2);padding-top:1px;overflow-wrap:anywhere}
+.toast .tmsg b{display:block;font-size:14px;color:var(--ink);margin-bottom:1px}
+.toast .tx{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--muted);margin:-2px -2px 0 0}
+.toast .tx:hover{background:var(--page);color:var(--ink)}
+.toast .tx svg{width:16px;height:16px}
+.toast .tbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--tc);opacity:.85;transform-origin:left;animation:toast-bar linear forwards}
+.toast.paused .tbar{animation-play-state:paused}
+@keyframes toast-in{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+@keyframes toast-out{to{opacity:0;transform:translateX(24px)}}
+@keyframes toast-bar{to{transform:scaleX(0)}}
+@media (max-width:640px){.toasts{right:50%;transform:translateX(50%)}}
+@media (prefers-reduced-motion:reduce){.toast,.toast.out{animation-duration:.01s}}
 
 /* Desktop: the drawer becomes a fixed left sidebar */
 @media (min-width:861px){
@@ -454,3 +473,16 @@ main{margin-top:22px!important}
 .auth-mark{height:auto}
 .timeline a{color:inherit}
 .docs.big li .btn{flex:none}
+
+/* Loading: any .btn or .link with aria-busy="true" swaps its icon for a spinner; .spin can also be dropped in by hand (e.g. LinkPending). */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin,.btn[aria-busy=true]::before,.link[aria-busy=true]::before{content:"";display:inline-block;flex:none;width:18px;height:18px;border-radius:50%;border:2.2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;vertical-align:-3px}
+.btn.sm[aria-busy=true]::before,.btn.sm .spin{width:15px;height:15px;border-width:2px}
+.link[aria-busy=true]::before{width:12px;height:12px;border-width:2px;margin-right:6px;vertical-align:-1px}
+.btn[aria-busy=true] svg,.btn:has(.spin) svg{display:none}
+.btn[aria-busy=true],.link[aria-busy=true]{cursor:progress;pointer-events:none}
+.btn[aria-busy=true]:disabled{opacity:.85}
+@media (prefers-reduced-motion:reduce){.spin,.btn[aria-busy=true]::before,.link[aria-busy=true]::before{animation-duration:1.6s}}
+
+/* react-select (components/ui/Select): keep the generic .f input rules off its inner search input. */
+.f .rs__control input,.f .rs__control input:focus{height:auto;border:0;background:transparent;padding:0;box-shadow:none;border-radius:0;font-size:inherit}

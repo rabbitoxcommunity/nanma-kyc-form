@@ -32,7 +32,7 @@ export default function LoginForm() {
           <button type="button" className="pwbtn" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}><I id="eye" /></button></div></div>
       <label className="remember"><input type="checkbox" name="remember" defaultChecked />Keep me signed in on this device</label>
       {err ? <p className="form-err" role="alert">{err}</p> : null}
-      <button className="btn primary full" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      <button className="btn primary full" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
   );
 }

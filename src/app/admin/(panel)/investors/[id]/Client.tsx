@@ -23,7 +23,7 @@ export function NoteBox({ id, initial }: { id: string; initial: string }) {
   const save = async () => {
     if (v === saved) return;
     try { await api(`/api/admin/invites/${id}/action`, 'POST', { action: 'note', note: v }); setSaved(v); toast('Note saved'); }
-    catch (e) { toast((e as Error).message); }
+    catch (e) { toast((e as Error).message, 'error'); }
   };
   return <div className="f"><textarea aria-label="Internal note" placeholder="Only the LLP team sees this" value={v} onChange={(e) => setV(e.target.value)} onBlur={save} /></div>;
 }
@@ -36,7 +36,7 @@ export function AskDocs({ id, name }: { id: string; name: string }) {
   const send = async () => {
     setBusy(true);
     try { const r = await api<{ message: string }>(`/api/admin/invites/${id}/action`, 'POST', { action: 'askdocs', message: msg }); toast(r.message); setOpen(false); setMsg(''); }
-    catch (e) { toast((e as Error).message); }
+    catch (e) { toast((e as Error).message, 'error'); }
     finally { setBusy(false); }
   };
   return (
@@ -48,8 +48,8 @@ export function AskDocs({ id, name }: { id: string; name: string }) {
             <h3 className="gtitle"><span className="n"><I id="mail" /></span>Ask {name} for documents</h3>
             <div className="f"><label htmlFor="ask">What should they send?</label>
               <textarea id="ask" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="For example: please send a clearer copy of your passport's address page." autoFocus /></div>
-            <div className="actions"><button className="btn primary" type="button" disabled={busy || !msg.trim()} onClick={send}><I id="send" />Send email</button>
-              <button className="btn ghost" type="button" onClick={() => setOpen(false)}>Cancel</button></div>
+            <div className="actions"><button className="btn primary" type="button" disabled={busy || !msg.trim()} aria-busy={busy} onClick={send}><I id="send" />Send email</button>
+              <button className="btn ghost" type="button" disabled={busy} onClick={() => setOpen(false)}>Cancel</button></div>
           </div>
         </div>
       ) : null}

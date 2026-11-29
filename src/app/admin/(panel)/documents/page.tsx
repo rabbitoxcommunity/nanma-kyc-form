@@ -1,4 +1,5 @@
 import { I } from '@/components/Icons';
+import { DownloadButton } from '@/components/ui/DownloadButton';
 import { Head, Page } from '@/components/cms/Page';
 import { allRows } from '@/lib/server/queries';
 import { categoryLabel } from '@/lib/form-config';
@@ -13,7 +14,7 @@ export default async function Documents() {
     .map((r) => ({ id: r.id, name: r.name, cat: categoryLabel(r.category), files: r.files, size: r.docsSize || 0, sub: fmtDate(r.submittedAt) }));
   return (
     <Page head={<Head crumbs={[{ label: 'Documents' }]} title="Documents" icon="stack"
-      actions={rows.length ? <a className="btn ghost" href="/api/admin/documents-zip"><I id="download" />Download all</a> : null} />}>
+      actions={rows.length ? <DownloadButton className="btn ghost" href="/api/admin/documents-zip"><I id="download" />Download all</DownloadButton> : null} />}>
       <section><DocList rows={rows} /></section>
     </Page>
   );

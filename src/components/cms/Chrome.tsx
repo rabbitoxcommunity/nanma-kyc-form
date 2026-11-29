@@ -33,7 +33,10 @@ export function Drawer({ email }: { email: string }) {
   const router = useRouter();
   const on = active(path);
   useEffect(() => setOpen(false), [path, setOpen]);
+  const [out, setOut] = useState(false);
   const signOut = async () => {
+    if (out) return;
+    setOut(true);
     await api('/api/admin/logout', 'POST', {}).catch(() => {});
     router.replace('/admin/login');
     router.refresh();
@@ -50,7 +53,7 @@ export function Drawer({ email }: { email: string }) {
         <div className="cap" style={{ marginTop: 14 }}>Account</div>
         <Link href="/admin/settings" className={on === 'settings' ? 'on' : ''}><I id="gear" />Settings</Link>
         <div className="foot">Signed in as {email}
-          <a href="#" onClick={(e) => { e.preventDefault(); signOut(); }} style={{ padding: '10px 0', marginTop: 6 }}><I id="logout" />Sign out</a>
+          <a href="#" onClick={(e) => { e.preventDefault(); signOut(); }} aria-busy={out} style={{ padding: '10px 0', marginTop: 6 }}>{out ? <span className="spin" aria-hidden="true" /> : <I id="logout" />}{out ? 'Signing out…' : 'Sign out'}</a>
         </div>
       </nav>
     </div>

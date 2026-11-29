@@ -283,3 +283,16 @@ main.wrap{margin-top:20px}
 .btn:disabled{opacity:.55;cursor:default}
 .f input:disabled{opacity:.6}
 .f input[readonly]{color:var(--ink-2)}
+
+/* Loading: any .btn or .link with aria-busy="true" swaps its icon for a spinner; .spin can also be dropped in by hand (e.g. LinkPending). */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin,.btn[aria-busy=true]::before,.link[aria-busy=true]::before{content:"";display:inline-block;flex:none;width:18px;height:18px;border-radius:50%;border:2.2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;vertical-align:-3px}
+.btn.sm[aria-busy=true]::before,.btn.sm .spin{width:15px;height:15px;border-width:2px}
+.link[aria-busy=true]::before{width:12px;height:12px;border-width:2px;margin-right:6px;vertical-align:-1px}
+.btn[aria-busy=true] svg,.btn:has(.spin) svg{display:none}
+.btn[aria-busy=true],.link[aria-busy=true]{cursor:progress;pointer-events:none}
+.btn[aria-busy=true]:disabled{opacity:.85}
+@media (prefers-reduced-motion:reduce){.spin,.btn[aria-busy=true]::before,.link[aria-busy=true]::before{animation-duration:1.6s}}
+
+/* react-select (components/ui/Select): keep the generic .f input rules off its inner search input. */
+.f .rs__control input,.f .rs__control input:focus{height:auto;border:0;background:transparent;padding:0;box-shadow:none;border-radius:0;font-size:inherit}

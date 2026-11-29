@@ -20,8 +20,8 @@ export function ActionButton({ id, action, className = 'btn ghost sm', children,
       toast(r.message);
       router.refresh();
     } catch (e) {
-      toast((e as Error).message);
+      toast((e as Error).message, 'error');
     } finally { setBusy(false); setSure(false); }
   };
-  return <button type="button" className={className} onClick={run} disabled={busy}>{sure ? ask : children}</button>;
+  return <button type="button" className={className} onClick={run} disabled={busy} aria-busy={busy}>{sure ? ask : children}</button>;
 }

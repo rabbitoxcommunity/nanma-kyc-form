@@ -12,6 +12,8 @@ import { rupeesInWords } from '@/lib/format';
 import { DocCard, type UFile } from './DocCard';
 import { OtpInput } from './Otp';
 import { SignPad, typedToPng, type SignPadHandle } from './SignPad';
+import { Select } from '../ui/Select';
+import { DownloadButton } from '../ui/DownloadButton';
 
 type View = 'welcome' | 'verify' | 1 | 2 | 3 | 4 | 5 | 'done';
 type Props = {
@@ -31,6 +33,7 @@ export default function KycApp(p: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [nav, setNav] = useState<number | null>(null);
   const [done, setDone] = useState<{ reference: string; pages?: number; size?: number; firstName?: string } | null>(p.submitted);
   const step = typeof view === 'number' ? view : 0;
   const dirty = useRef(false);
@@ -122,7 +125,9 @@ export default function KycApp(p: Props) {
       stepRef.current = Math.max(stepRef.current, n);
     }
     setErrors({});
+    setNav(n);
     const ok = await save(data, Math.max(stepRef.current, n));
+    setNav(null);
     if (ok || n < step) setView(n as View);
   };
 
@@ -145,8 +150,8 @@ export default function KycApp(p: Props) {
 
   const actions = (n: number, next: React.ReactNode = <>Continue <I id="arrow" /></>, onNext?: () => void, busy = false) => (
     <div className="actions sticky">
-      <button type="button" className="btn ghost" aria-label="Back" onClick={() => (n === 1 ? undefined : goStep(n - 1))} disabled={n === 1}><I id="back" /></button>
-      <button type="button" className="btn primary" onClick={onNext ?? (() => goStep(n + 1))} disabled={busy}>{next}</button>
+      <button type="button" className="btn ghost" aria-label="Back" onClick={() => (n === 1 ? undefined : goStep(n - 1))} disabled={n === 1 || nav !== null} aria-busy={nav === n - 1}><I id="back" /></button>
+      <button type="button" className="btn primary" onClick={onNext ?? (() => goStep(n + 1))} disabled={busy || nav !== null} aria-busy={busy || nav === n + 1}>{next}</button>
     </div>
   );
   const savedLine = <p className="saved"><I id={saving === 'error' ? 'clock' : 'check'} />{saving === 'saving' ? 'Saving…' : saving === 'error' ? "Couldn't save. We'll try again." : 'Saved automatically'}</p>;
@@ -166,8 +171,8 @@ export default function KycApp(p: Props) {
   const select = (k: string, label: string, opts: string[], o: { req?: boolean; ph?: string } = {}) => (
     <div className="f">
       <label htmlFor={`f-${k}`}>{label} {o.req ? <i>*</i> : null}</label>
-      <select id={`f-${k}`} className={errors[k] ? 'bad' : undefined} value={val(k) || ''} onChange={(e) => set(k, e.target.value)}>
-        <option value="" disabled>{o.ph || 'Choose…'}</option>{opts.map((x) => <option key={x}>{x}</option>)}</select>
+      <Select id={`f-${k}`} invalid={!!errors[k]} value={val(k) || ''} onChange={(v) => set(k, v)} placeholder={o.ph || 'Choose…'}
+        options={opts.map((x) => ({ value: x, label: x }))} />
       <Err k={k} />
     </div>
   );
@@ -430,12 +435,14 @@ function Verify({ p, onVerified, banner }: { p: Props; onVerified: () => void; b
   const [wait, setWait] = useState(0);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const sent = useRef(false);
 
   const send = useCallback(async () => {
-    setErr('');
+    setErr(''); setSending(true);
     try { const r = await api<{ wait: number }>(`/api/i/${p.token}/otp`, 'POST', {}); setWait(r.wait); }
     catch (e) { setErr((e as Error).message); }
+    finally { setSending(false); }
   }, [p.token]);
   useEffect(() => { if (!sent.current) { sent.current = true; send(); } }, [send]);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
@@ -455,10 +462,10 @@ function Verify({ p, onVerified, banner }: { p: Props; onVerified: () => void; b
         <p className="sub" style={{ margin: 0 }}>Enter the 6-digit code we sent to<br /><b style={{ color: 'var(--ink)' }}>{p.maskedEmail}</b></p>
         <OtpInput value={code} onChange={setCode} autoFocus onComplete={(c) => !busy && verify(c)} />
         {err ? <p className="ferr" role="alert" style={{ margin: '-10px 0 16px' }}>{err}</p> : null}
-        <button type="button" className="btn primary block" onClick={() => verify()} disabled={busy}>{busy ? 'Checking…' : 'Verify and continue'}</button>
+        <button type="button" className="btn primary block" onClick={() => verify()} disabled={busy} aria-busy={busy}>{busy ? 'Checking…' : 'Verify and continue'}</button>
         <p style={{ margin: '18px 0 0', fontSize: 14, color: 'var(--muted)' }}>No code yet? {wait > 0
           ? <>Send again in <span className="tnum">{Math.floor(wait / 60)}:{String(wait % 60).padStart(2, '0')}</span></>
-          : <button type="button" className="link" onClick={send}>Send again</button>}</p>
+          : <button type="button" className="link" onClick={send} disabled={sending} aria-busy={sending}>{sending ? 'Sending…' : 'Send again'}</button>}</p>
         <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>The code works for 10 minutes. Check your spam folder too.</p>
       </div>
     </section>
@@ -467,7 +474,7 @@ function Verify({ p, onVerified, banner }: { p: Props; onVerified: () => void; b
 
 /* ================= Review & sign ================= */
 function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession, banner }: {
-  p: Props; data: KycData; files: UFile[]; email: string; goStep: (n: number) => void; banner: React.ReactNode;
+  p: Props; data: KycData; files: UFile[]; email: string; goStep: (n: number) => Promise<void> | void; banner: React.ReactNode;
   onDone: (r: { reference: string; pages: number; size: number; firstName: string }) => void; onError: (m: string, step?: number) => void; onSession: () => void;
 }) {
   const both = p.sign.drawn && p.sign.typed;
@@ -478,11 +485,15 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
   const [codeSent, setCodeSent] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [back, setBack] = useState(false);
   const pad = useRef<SignPadHandle>(null);
 
   const sendCode = useCallback(async () => {
+    setSending(true);
     try { const r = await api<{ wait: number }>(`/api/i/${p.token}/sign-otp`, 'POST', {}); setWait(r.wait); setCodeSent(true); }
     catch (e) { if ((e as { status?: number }).status === 401) onSession(); else setErr((e as Error).message); }
+    finally { setSending(false); }
   }, [p.token, onSession]);
   useEffect(() => { if (mode === 'type' && !codeSent) sendCode(); }, [mode, codeSent, sendCode]);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
@@ -554,7 +565,7 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
               <div className="typed">{typed || ' '}</div>
               <div className="f" style={{ marginTop: 18 }}><span className="lbl">Enter the code we just emailed you</span>
                 <OtpInput value={code} onChange={setCode} className="otp sm left" />
-                <span className="hint">Sent to {p.maskedEmail}. {wait > 0 ? <>Send again in {wait}s</> : <button type="button" className="link" onClick={sendCode}>Send again</button>}</span>
+                <span className="hint">Sent to {p.maskedEmail}. {wait > 0 ? <>Send again in {wait}s</> : <button type="button" className="link" onClick={sendCode} disabled={sending} aria-busy={sending}>{sending ? 'Sending…' : 'Send again'}</button>}</span>
               </div>
             </div>
           )}
@@ -562,8 +573,8 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
         </div>
         {err ? <div className="banner" role="alert" style={{ marginTop: 18, marginBottom: 0 }}>{err}</div> : null}
         <div className="actions sticky">
-          <button type="button" className="btn ghost" aria-label="Back" onClick={() => goStep(4)}><I id="back" /></button>
-          <button type="button" className="btn primary" onClick={submit} disabled={busy}>{busy ? 'Submitting… this can take a minute' : 'Submit application'}</button>
+          <button type="button" className="btn ghost" aria-label="Back" disabled={busy || back} aria-busy={back} onClick={async () => { setBack(true); try { await goStep(4); } finally { setBack(false); } }}><I id="back" /></button>
+          <button type="button" className="btn primary" onClick={submit} disabled={busy || back} aria-busy={busy}>{busy ? 'Submitting… this can take a minute' : 'Submit application'}</button>
         </div>
       </div>
     </section>
@@ -574,14 +585,14 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
 function Done({ token, done, first, maskedEmail }: { token: string; done: { reference: string; pages?: number; size?: number; firstName?: string }; first: string; maskedEmail: string }) {
   return (
     <section>
-      <div className="card center">
+      <div className="card center" style={{ marginTop: 64 }}>
         <div className="burst"><I id="check" /></div>
         <h2 className="h2" style={{ fontSize: 22 }}>You&apos;re all done, {done.firstName || first}</h2>
         <p className="sub" style={{ margin: 0 }}>Nanma Mall Thodupuzha LLP has your application and documents.</p>
         <div className="ref"><small>Reference</small><b className="tnum">{done.reference}</b></div>
         <div className="pdfrow"><span className="pdf">PDF</span>
           <span className="t"><b>Your signed KYC form</b><small>{done.reference}.pdf{done.pages ? ` · ${done.pages} pages` : ''}</small></span>
-          <a className="btn primary sm" href={`/api/i/${token}/pdf`} download><I id="download" />Download</a></div>
+          <DownloadButton className="btn primary sm" href={`/api/i/${token}/pdf`}><I id="download" />Download</DownloadButton></div>
         <div className="next">
           <h3 className="gtitle" style={{ margin: '0 0 10px' }}>What happens next</h3>
           <ul style={{ paddingLeft: 18, margin: 0 }}>

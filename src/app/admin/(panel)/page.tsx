@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { I } from '@/components/Icons';
+import { LinkPending } from '@/components/ui/LinkPending';
 import { Head, Page } from '@/components/cms/Page';
 import { ActionButton } from '@/components/cms/Actions';
 import { allRows, recentEvents, slotInfo } from '@/lib/server/queries';
@@ -35,7 +36,7 @@ export default async function Dashboard() {
     ...recentlyVerified.map((r) => [r, `Verified ${relDay(r.verifiedAt!)}`] as const)].slice(0, 5);
 
   return (
-    <Page head={<Head title="Dashboard" icon="home" actions={<Link className="btn primary" href="/admin/invite"><I id="plus" />Create invite link</Link>} />}>
+    <Page head={<Head title="Dashboard" icon="home" actions={<Link className="btn primary" href="/admin/invite"><LinkPending /><I id="plus" />Create invite link</Link>} />}>
       <section id="dash">
         <div className="stats">
           <div className="stat"><small>Slots used</small><b className="tnum">{slots.used} <span>/ {slots.max}</span></b><div className="mini"><i style={{ width: `${Math.min(100, (slots.used / Math.max(1, slots.max)) * 100)}%` }} /></div></div>
@@ -71,7 +72,7 @@ export default async function Dashboard() {
             <div className="chead"><h3 className="gtitle" style={{ margin: 0 }}><span className="n"><I id="check" /></span>Ready to review</h3><span className="muted">{review.length} waiting</span></div>
             {reviewList.length ? <ul className="mini-list">{reviewList.map(([r, sub]) => (
               <li key={r.id}><Link href={`/admin/investors/${r.id}`}><span className="ini sm" style={{ background: '#EAF0FC', color: '#1446AE' }}>{initials(r.name)}</span><span className="t"><b>{r.name}</b><small>{sub}</small></span></Link>
-                <Link className="btn ghost sm" href={`/admin/investors/${r.id}`}>Open</Link></li>
+                <Link className="btn ghost sm" href={`/admin/investors/${r.id}`}><LinkPending />Open</Link></li>
             ))}</ul> : <p className="muted" style={{ margin: 0 }}>Nothing to review yet.</p>}
             <Link className="morelink" href="/admin/investors?f=done">See all submitted <I id="arrowr" /></Link>
           </div>
