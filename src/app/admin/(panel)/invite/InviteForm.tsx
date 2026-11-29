@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { I } from '@/components/Icons';
 import { api } from '@/lib/client';
@@ -27,6 +27,10 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [link, setLink] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState('');
+  const linkRef = useRef<HTMLDivElement>(null);
+  // Bring the new link into view at the top of the form.
+  useEffect(() => { if (link) linkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [link]);
   const left = Math.max(0, max - used);
   const C = 2 * Math.PI * 34;
 
@@ -41,7 +45,7 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
       const r = await api<{ link: string | null; error?: string }>('/api/admin/invites', 'POST', {
         name: f.get('name'), email: f.get('email'), mobile: f.get('mobile'), category: f.get('category'), date, time,
       });
-      if (r.link) { setLink(r.link); toast('Link created and emailed to the investor'); }
+      if (r.link) { setLink(r.link); setSentTo(String(f.get('email') || '')); toast('Link created and emailed to the investor'); }
       else setErr(r.error || 'Link created, but the email failed.');
       router.refresh();
     } catch (x) { setErr((x as Error).message); }
@@ -54,6 +58,12 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
   return (
     <div className="two-col">
       <form className="card pad" onSubmit={submit}>
+        {link ? (
+          <div className="linkdone" ref={linkRef} role="status">
+            <p><I id="check" /><span><b>Link created</b>{sentTo ? <> and emailed to {sentTo}</> : null}</span></p>
+            <div className="linkbox"><code>{link}</code><button type="button" className="btn ghost sm" onClick={copy}><I id="copy" />Copy</button></div>
+          </div>
+        ) : null}
         <div>
           <h3 className="gtitle"><span className="n"><I id="user" /></span>Investor</h3>
           <div className="fields">
@@ -80,7 +90,6 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
           <button className="btn primary" type="submit" disabled={busy || left === 0} aria-busy={busy}><I id="send" />{busy ? 'Sending…' : 'Create and send link'}</button>
           <Link className="btn ghost" href="/admin/investors"><LinkPending />Cancel</Link>
         </div>
-        {link ? <div className="linkbox"><code>{link}</code><button type="button" className="btn ghost sm" onClick={copy}><I id="copy" />Copy</button></div> : null}
       </form>
       <div className="stack">
         <div className="card pad">

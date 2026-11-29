@@ -509,3 +509,10 @@ main{margin-top:22px!important}
 
 /* Sidebar logo: breathing room above and below, with a divider underneath. */
 .drawer .sheet .logo,.drawer .sheet .logo[class]{padding:10px 8px 22px;margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.12)}
+
+/* New invite link, shown above the Investor section. */
+.linkdone{margin:0 0 26px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.linkdone p{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink-2)}
+.linkdone p svg{width:18px;height:18px;padding:3px;border-radius:50%;background:var(--accent);color:#fff;stroke-width:2.6;flex:none}
+.linkdone p b{color:var(--ink)}
+.linkdone .linkbox{margin-top:12px}
