@@ -1,0 +1,841 @@
+<title>Nanma Mall KYC Admin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Dancing+Script:wght@600&display=swap">
+<style>
+/* Layout: same system as the investor KYC form. Deep green band holds brand, nav, page title and key numbers; white rounded cards overlap it. Single light look by choice. */
+:root{
+  color-scheme:light;
+  --page:#F3F6FB;
+  --band:#0B2A6F;
+  --band-2:#123A8F;
+  --card:#ffffff;
+  --ink:#131A2C;
+  --ink-2:#394257;
+  --muted:#6B7489;
+  --line:#E1E7F1;
+  --field:#F7F9FD;
+  --accent:#1A58D3;
+  --accent-deep:#1446AE;
+  --accent-tint:#EAF0FC;
+  --gold:#9DBBF5;
+  --warn:#c9811a; --warn-tint:#fdf3e2;
+  --blue:#5B6478; --blue-tint:#EEF0F5;
+  --red:#cf4038; --red-tint:#fcebea;
+  --font:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --script:"Dancing Script","Brush Script MT",cursive;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html,body{background:var(--page)}
+body{font-family:var(--font);color:var(--ink);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--band)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Band */
+.band{background:var(--band);color:#fff;position:relative;overflow:hidden}
+.band::after{content:"";position:absolute;right:-140px;top:-160px;width:460px;height:460px;border-radius:50%;border:60px solid rgba(255,255,255,.04);pointer-events:none}
+.band .wrap{padding-block:16px 92px;position:relative;z-index:1}
+.bar{display:flex;align-items:center;gap:20px}
+.logo{display:flex;align-items:center;gap:10px;flex:none}
+.logo svg{width:36px;height:36px}
+.logo b{display:block;font-weight:800;letter-spacing:.06em;font-size:14px;line-height:1.1}
+.logo small{display:block;font-size:11px;color:rgba(255,255,255,.65)}
+.nav{display:flex;gap:4px;margin-left:12px}
+.nav a{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.72)}
+.nav a svg{width:17px;height:17px}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.on{background:rgba(255,255,255,.12);color:#fff}
+.me{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.8)}
+.me .av{width:36px;height:36px;border-radius:50%;background:var(--gold);color:var(--band);display:grid;place-items:center;font-weight:800;font-size:12.5px}
+.menu-btn{display:none;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.08);place-items:center;color:#fff}
+.head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:34px}
+.head .eyebrow{display:block;font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin-bottom:6px}
+.head h1{font-size:clamp(24px,4.4vw,32px);line-height:1.15;font-weight:800;margin:0;letter-spacing:-.015em}
+.head p{margin:6px 0 0;color:rgba(255,255,255,.72);max-width:56ch}
+.head .act{margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
+.stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px 16px;min-width:0}
+.stat small{display:block;font-size:12.5px;color:rgba(255,255,255,.65)}
+.stat b{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.stat b span{font-size:14px;font-weight:600;color:rgba(255,255,255,.55)}
+.stat .mini{height:5px;border-radius:5px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}
+.stat .mini i{display:block;height:100%;background:var(--gold);border-radius:5px}
+
+main{margin-top:-62px;position:relative;z-index:2;padding-bottom:48px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(11,42,111,.06),0 12px 32px -12px rgba(11,42,111,.16)}
+.pad{padding:28px}
+.h2{font-size:17px;font-weight:700;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 20px}
+.gtitle{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:0 0 16px}
+.gtitle .n{width:26px;height:26px;border-radius:8px;background:var(--accent-tint);color:var(--accent-deep);display:grid;place-items:center;flex:none}
+.gtitle .n svg{width:15px;height:15px}
+.group{border-top:1px solid var(--line);margin-top:26px;padding-top:24px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:12px;font-weight:700;font-size:14px;white-space:nowrap;transition:.15s}
+.btn svg{width:18px;height:18px}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px -6px rgba(26,88,211,.7)}
+.btn.primary:hover{background:var(--accent-deep)}
+.btn.gold{background:var(--gold);color:var(--band)}
+.btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink-2)}
+.btn.ghost:hover{border-color:#B8C3D6}
+.btn.sm{height:38px;padding:0 14px;font-size:13px;border-radius:10px}
+.btn.sm svg{width:16px;height:16px}
+
+/* Investors list */
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:18px 20px;border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;gap:8px;background:var(--field);border:1.5px solid var(--line);border-radius:12px;height:44px;padding:0 14px;width:280px;min-width:0;color:var(--muted)}
+.search:focus-within{border-color:var(--accent);background:#fff}
+.search input{flex:1;min-width:0;border:0;background:none;font:inherit;outline:none;color:var(--ink)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);font-size:13px;font-weight:600;color:var(--ink-2);background:#fff}
+.filters button.on{background:var(--band);border-color:var(--band);color:#fff}
+.filters button span{opacity:.6;margin-left:4px}
+.tools .right{margin-left:auto}
+.cols{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 28px;gap:16px;align-items:center}
+.thead{padding:12px 24px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--field)}
+.row{border-top:1px solid var(--line)}
+.rowhead{width:100%;text-align:left;padding:16px 24px}
+.rowhead:hover{background:#FAFBFE}
+.row.open .rowhead{background:#FAFBFE}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.ini{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;background:var(--accent-tint);color:var(--accent-deep)}
+.who b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat{color:var(--ink-2);font-size:13.5px}
+.exp{font-size:13.5px;color:var(--ink-2)}
+.exp small{display:block;color:var(--muted);font-size:12px}
+.chev{color:var(--muted);transition:transform .2s;justify-self:end}
+.row.open .chev{transform:rotate(180deg)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-done{color:var(--accent-deep);background:var(--accent-tint)}
+.b-prog{color:var(--warn);background:var(--warn-tint)}
+.b-sent{color:var(--blue);background:var(--blue-tint)}
+.b-exp{color:var(--red);background:var(--red-tint)}
+.rowbody{display:none;padding:4px 24px 26px 76px;background:#FAFBFE}
+.row.open .rowbody{display:block}
+.seg{display:inline-flex;background:#EBF0F8;border-radius:12px;padding:4px;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{padding:8px 14px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.seg button.on{background:#fff;color:var(--accent-deep);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.panes{margin-top:18px}
+.panel{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pgrid .wide{grid-column:span 2}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:13.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-weight:600;min-width:0;overflow-wrap:break-word}
+.ptitle{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;display:flex;align-items:center;gap:8px}
+.ptitle svg{width:16px;height:16px;color:var(--accent-deep)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pdfcard{display:flex;flex-direction:column;justify-content:space-between;background:var(--band);color:#fff;border-radius:14px;padding:20px;min-width:0}
+.pdfcard .ico{width:46px;height:54px;border-radius:8px;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--gold)}
+.pdfcard b{display:block;font-size:15px;margin-top:14px}
+.pdfcard small{color:rgba(255,255,255,.65);font-size:12.5px}
+.pdfcard .btn{margin-top:16px;width:100%}
+.sig{border:1.5px dashed var(--line);border-radius:12px;height:96px;display:grid;place-items:center;font-family:var(--script);font-size:36px;color:#183c64;background:#fff}
+.docs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.docs li{display:flex;align-items:center;gap:10px;font-size:13.5px;min-width:0}
+.docs li .ck{width:22px;height:22px;border-radius:50%;background:var(--accent-tint);color:var(--accent-deep);display:grid;place-items:center;flex:none}
+.docs li .ck svg{width:13px;height:13px;stroke-width:2.6}
+.docs li span{min-width:0;overflow-wrap:anywhere}
+.docs li em{margin-left:auto;font-style:normal;color:var(--muted);font-size:12px;white-space:nowrap}
+.docs li.miss{color:var(--muted)}
+.docs li.miss .ck{background:#EEF2F8;color:#B3BDD0}
+.timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line);display:grid;gap:16px}
+.timeline li{position:relative;font-size:13.5px}
+.timeline li::before{content:"";position:absolute;left:-25px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #fff}
+.timeline li small{display:block;color:var(--muted);font-size:12px}
+.progress{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 4px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:8px}
+.listfoot{display:flex;align-items:center;gap:12px;padding:16px 24px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);flex-wrap:wrap}
+.listfoot .btn{margin-left:auto}
+
+/* Dashboard */
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.dgrid .span2{grid-column:span 2}
+.chead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.chead .muted{margin-left:auto}
+.muted{color:var(--muted);font-size:13px}
+.funnel{display:grid;gap:12px}
+.frow{display:grid;grid-template-columns:190px minmax(0,1fr) 36px;gap:14px;align-items:center;font-size:13.5px}
+.frow .fl{color:var(--ink-2)}
+.frow .fbar{height:12px;background:var(--field);border-radius:12px;overflow:hidden}
+.frow .fbar i{display:block;height:100%;background:var(--accent);border-radius:12px}
+.frow b{text-align:right}
+.bignum{font-size:32px;font-weight:800;letter-spacing:-.02em}
+.catlist{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13.5px}
+.catlist li{display:grid;grid-template-columns:minmax(0,1fr) 24px 64px;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.catlist li:first-child{border-top:0;padding-top:0}
+.catlist em{font-style:normal;color:var(--muted);text-align:right}
+.catlist b{text-align:right}
+.mini-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mini-list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.mini-list li:first-child{border-top:0}
+.mini-list li>a:first-child{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.mini-list .t{min-width:0}
+.mini-list .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-list .t small{color:var(--muted);font-size:12.5px}
+.ini.sm{width:34px;height:34px;border-radius:10px;font-size:12px}
+.ini.lg{width:56px;height:56px;border-radius:16px;font-size:18px}
+.morelink{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:var(--accent-deep);font-weight:700;font-size:13.5px}
+.morelink svg{width:16px;height:16px}
+.timeline a:hover{color:var(--accent-deep)}
+/* Detail */
+.dhead{align-items:center}
+.back{display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.75);font-size:13.5px;font-weight:600;margin-bottom:14px}
+.back:hover{color:#fff}
+.back svg{width:17px;height:17px}
+.dtitle{display:flex;align-items:center;gap:16px;min-width:0}
+.dtitle h1{overflow-wrap:anywhere}
+.dtitle p{margin:4px 0 0}
+.dact{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dact .badge{background:rgba(255,255,255,.95)}
+.btn.ghostdark{background:rgba(255,255,255,.1);color:#fff}
+.btn.ghostdark:hover{background:rgba(255,255,255,.16)}
+.dlayout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.pcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.docs.big li{padding:8px 0;border-top:1px solid var(--line)}
+.docs.big li:first-child{border-top:0}
+.docs.big li em{margin-left:auto}
+.stepdots{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;font-size:13.5px}
+.stepdots li{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.stepdots li::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--line)}
+.stepdots li.d{color:var(--ink-2)}.stepdots li.d::before{background:var(--accent);border-color:var(--accent)}
+.stepdots li.o{color:var(--ink);font-weight:700}.stepdots li.o::before{border-color:var(--gold);background:var(--gold)}
+.rowhead .chev svg{width:18px;height:18px}
+@media (max-width:1180px){.dgrid{grid-template-columns:1fr 1fr}.dlayout{grid-template-columns:1fr}}
+@media (max-width:760px){.dgrid{grid-template-columns:1fr}.dgrid .span2{grid-column:auto}.pcols{grid-template-columns:1fr}.frow{grid-template-columns:minmax(0,1fr) 36px}.frow .fbar{grid-column:1/-1;grid-row:2}.dact{width:100%}.dact .btn{flex:1}}
+
+/* Documents + reports */
+.drow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) 250px;gap:20px;align-items:center;padding:16px 24px;border-top:1px solid var(--line)}
+.drow:first-child{border-top:0}
+.drow .who:hover b{color:var(--accent-deep)}
+.drow-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:600}
+.dinfo{display:flex;align-items:center;gap:12px;min-width:0}.dinfo b{display:block;font-size:14px}.dinfo small{display:block;font-size:12.5px}.pdfico{width:38px;height:44px;border-radius:8px;background:#fdecea;color:var(--red);display:grid;place-items:center;font-size:10.5px;font-weight:800;flex:none}
+.dbtns{display:flex;gap:8px;justify-content:flex-end}
+.rlayout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;margin-top:18px}
+.rlist{list-style:none;margin:0;padding:0 28px 12px}
+.rlist li{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.rlist li:first-child{border-top:0}
+.rico{width:44px;height:44px;border-radius:12px;background:var(--accent-tint);color:var(--accent-deep);display:grid;place-items:center;flex:none}
+.rlist .t{flex:1;min-width:0}
+.rlist .t b{display:block;font-size:14.5px}
+.rlist .t small{color:var(--muted);font-size:13px}
+.rbtns{display:flex;gap:8px;flex:none}
+.ctable{overflow-x:auto}
+.ctable table{width:100%;border-collapse:collapse;font-size:13.5px}
+.ctable th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:0 0 10px}
+.ctable td{padding:9px 0;border-top:1px solid var(--line)}
+.ctable th:not(:first-child),.ctable td:not(:first-child){text-align:right}
+.ctable tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+@media (max-width:1180px){.rlayout{grid-template-columns:1fr}}
+@media (max-width:760px){.drow{grid-template-columns:1fr;gap:12px;padding:16px 14px}.dbtns{justify-content:flex-start}.dbtns .btn{flex:1}.rlist{padding:0 18px 8px}.rlist li{flex-wrap:wrap}.rbtns{width:100%;padding-left:60px}.rbtns .btn{flex:1}}
+
+/* Forms */
+
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.fields .full{grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:7px;min-width:0}
+.f label,.f .lbl{font-size:13px;font-weight:600;color:var(--ink-2)}
+.f label i,.f .lbl i{color:var(--red);font-style:normal}
+.f input,.f select,.f textarea{font:inherit;font-size:14.5px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;height:48px;padding:0 14px;outline:none;width:100%;min-width:0}
+.f textarea{height:auto;min-height:120px;padding:12px 14px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px var(--accent-tint)}
+.f .hint{font-size:12.5px;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{position:relative;padding:9px 15px;border:1.5px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;background:#fff;color:var(--ink-2)}
+.tag input{position:absolute;opacity:0;width:1px;height:1px;left:0;top:0;margin:0}
+.tag:has(input:checked){border-color:var(--accent);background:var(--accent-tint);color:var(--accent-deep)}
+.tag:has(input:focus-visible){outline:2.5px solid var(--accent)}
+.note{display:flex;gap:12px;background:var(--field);border-radius:12px;padding:14px 16px;font-size:13.5px;color:var(--ink-2);margin-top:20px}
+.note svg{color:var(--accent-deep);margin-top:1px}
+.actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.linkbox{display:flex;align-items:center;gap:10px;border:1.5px dashed #A9C3F3;background:var(--accent-tint);padding:12px 14px;border-radius:12px;margin-top:18px}
+.linkbox code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--accent-deep);flex:1;min-width:0;overflow-wrap:anywhere}
+.slotring{display:flex;align-items:center;gap:16px}
+.slotring svg{width:84px;height:84px;flex:none}
+.slotring b{display:block;font-size:26px;font-weight:800}
+.slotring small{color:var(--muted);font-size:13px}
+.mail{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+.mail .mh{background:var(--band);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px}
+.mail .mh svg{width:22px;height:22px}
+.mail .mb{padding:14px;color:var(--ink-2)}
+.mail .mb p{margin:0 0 10px}
+.mail .mb .cta{display:inline-block;background:var(--accent);color:#fff;font-weight:700;padding:8px 14px;border-radius:8px;font-size:12.5px}
+.toggle{position:relative;width:46px;height:26px;flex:none}
+.toggle input{opacity:0;width:100%;height:100%;margin:0;position:absolute;cursor:pointer;z-index:1}
+.toggle span{position:absolute;inset:0;background:#D3DAE6;border-radius:999px;transition:.2s}
+.toggle span::after{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle input:checked+span{background:var(--accent)}
+.toggle input:checked+span::after{transform:translateX(20px)}
+.toggle input:focus-visible+span{outline:2.5px solid var(--accent);outline-offset:2px}
+.setrow{display:flex;align-items:center;gap:18px;padding:16px 0;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0;padding-top:4px}
+.setrow .t{flex:1;min-width:0}
+.setrow .t b{display:block;font-size:14px}
+.setrow .t small{color:var(--muted);font-size:13px}
+.setrow input[type=number],.setrow select{font:inherit;width:130px;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--field);color:var(--ink)}
+.logo-drop{border:1.5px dashed #CCD6E6;border-radius:14px;background:var(--field);padding:20px;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px;width:100%;text-align:left}
+.logo-drop svg.lg{width:52px;height:52px}
+
+/* Drawer (mobile) */
+.drawer{position:fixed;inset:0;z-index:70;display:none}
+.drawer.open{display:block}
+.drawer .scrim{position:absolute;inset:0;background:rgba(8,20,50,.45)}
+.drawer .sheet{position:absolute;left:0;top:0;bottom:0;width:min(300px,84vw);background:var(--band);color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 20px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px}
+.drawer .sheet .logo{margin-bottom:22px}
+.drawer .sheet a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;font-weight:600;color:rgba(255,255,255,.8)}
+.drawer .sheet a.on{background:rgba(255,255,255,.12);color:#fff}
+.drawer .sheet .cap{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.4);padding:0 14px;margin:4px 0 2px}
+.drawer .sheet .foot{margin-top:auto;font-size:13px;color:rgba(255,255,255,.6)}
+
+/* switcher + toast */
+.switch{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80}
+.switch>button{height:36px;padding:0 14px;background:#1c1c1c;color:#fff;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.08em;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.switch>button svg{width:15px;height:15px}
+.switch .list{position:absolute;left:0;bottom:44px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.18);width:220px;padding:8px 0;border-radius:12px}
+.switch .list a{display:block;padding:8px 16px;font-size:13.5px}
+.switch .list a.on,.switch .list a:hover{background:var(--accent-tint);color:var(--accent-deep)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));background:#1c1c1c;color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;z-index:90;max-width:calc(100% - 32px);text-align:center}
+
+/* Desktop: the drawer becomes a fixed left sidebar */
+@media (min-width:861px){
+  body{padding-left:260px}
+  .nav,.bar .logo{display:none}
+  .drawer{display:block;position:fixed;inset:0 auto 0 0;width:260px;z-index:55}
+  .drawer .scrim{display:none}
+  .drawer .sheet{width:260px;padding:calc(24px + env(safe-area-inset-top,0px)) 14px 22px max(14px,env(safe-area-inset-left,0px));border-right:1px solid rgba(255,255,255,.06);background:linear-gradient(180deg,#082159,#0B2A6F)}
+  .drawer .sheet .logo{padding:0 8px;margin-bottom:28px}
+  .drawer .sheet .cap{font-size:11px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.4);padding:0 14px;margin:4px 0 6px}
+  .drawer .sheet a{position:relative}
+  .drawer .sheet a.on::before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--gold)}
+  .drawer .sheet a svg{width:19px;height:19px}
+  .switch{left:auto;right:max(16px,env(safe-area-inset-right,0px))}
+  .switch .list{left:auto;right:0}
+}
+@media (min-width:861px) and (max-width:1180px){
+  .stats{grid-template-columns:1fr 1fr}
+}
+@media (max-width:1000px){
+  .two-col{grid-template-columns:1fr}
+  .pgrid{grid-template-columns:1fr 1fr}
+  .pgrid .wide{grid-column:1/-1}
+  .rowbody{padding-left:24px}
+}
+@media (max-width:860px){
+  .nav,.me span{display:none}
+  .menu-btn{display:grid}
+  .bar .logo{margin-right:auto}
+  .me{margin-left:0}
+  .stats{grid-template-columns:1fr 1fr}
+  .cols{grid-template-columns:minmax(0,1fr) auto 22px}
+  .c-cat,.c-exp,.thead{display:none}
+}
+@media (max-width:640px){
+  .pad{padding:20px 18px}
+  .fields,.pgrid{grid-template-columns:1fr}
+  .pgrid .wide{grid-column:auto}
+  .head .act{margin-left:0;width:100%}
+  .head .act .btn{width:100%}
+  .tools{padding:14px}
+  .search{width:100%}
+  .filters{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}
+  .filters::-webkit-scrollbar{display:none}
+  .filters button{flex:none}
+  .tools .right{display:none}
+  .rowhead{padding:14px}
+  .rowbody{padding:4px 14px 20px}
+  .ini{width:36px;height:36px;border-radius:10px}
+  .badge{font-size:11.5px;padding:3px 8px}
+  .stat{padding:12px 14px}
+  .stat b{font-size:21px}
+  .setrow{flex-wrap:wrap}
+  .listfoot .btn{margin-left:0;width:100%}
+  .actions .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Minimal pages: no green banner, simple title row */
+.band{background:transparent;color:var(--ink);overflow:visible}
+.band::after{display:none}
+.band .wrap{padding-block:14px 0}
+.head{margin-top:14px;align-items:center}
+.head .eyebrow,.head>div>p{display:none}
+.head h1{font-size:24px;font-weight:800}
+.bar{min-height:40px}
+.me{color:var(--muted)}
+.me .av{background:var(--band);color:#fff}
+.menu-btn{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.bar .logo small{color:var(--muted)}
+main{margin-top:24px!important}
+.stats{margin-top:20px}
+.stat{background:var(--card);border:0;box-shadow:0 1px 2px rgba(11,42,111,.06),0 8px 24px -14px rgba(11,42,111,.18)}
+.stat small{color:var(--muted)}
+.stat b span{color:var(--muted)}
+.stat .mini{background:var(--line)}
+.stat .mini i{background:var(--accent)}
+.back{color:var(--muted);margin-bottom:10px}
+.back:hover{color:var(--accent-deep)}
+.dtitle p{color:var(--muted)}
+.dtitle h1{font-size:24px}
+.ini.lg{width:48px;height:48px;border-radius:14px;font-size:16px}
+.dact .badge{background:var(--accent-tint)}
+@media (min-width:861px){.band .wrap{padding-top:22px}.bar{display:none}.head{margin-top:0}}
+@media (max-width:860px){body::before{background:var(--page)}}
+
+/* Page header v2: white bar with breadcrumb, icon, title, meta line and actions */
+.band{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:40;box-shadow:0 1px 0 rgba(11,42,111,.02)}
+.band .wrap{padding-block:18px 18px;max-width:none}
+.head{margin:0;gap:16px 24px;align-items:center}
+.ht{display:flex;align-items:center;gap:14px;min-width:0}
+.hicon{width:46px;height:46px;border-radius:14px;background:var(--accent-tint);color:var(--accent-deep);display:grid;place-items:center;flex:none}
+.hicon svg{width:22px;height:22px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.crumbs a:hover{color:var(--accent-deep)}
+.crumbs span{color:#C3CBDA}
+.head h1{font-size:22px;line-height:1.25;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head h1 .badge{font-size:12px}
+.head .hsub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:3px 0 0;font-size:13px;color:var(--muted)}
+.head .hsub i{width:4px;height:4px;border-radius:50%;background:#C3CBDA;display:inline-block}
+.head .act{display:flex;gap:10px;margin-left:auto}
+#dash .stats{margin:0 0 18px}
+main{margin-top:22px!important}
+@media (min-width:861px){.band .wrap{padding-left:32px;padding-right:32px}main.wrap{padding-left:32px;padding-right:32px;max-width:none}}
+@media (max-width:860px){.band .wrap{padding-top:12px}.bar{padding-bottom:12px;border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.head{margin-top:14px}.hicon{display:none}.band{position:static}}
+@media (max-width:640px){.head .act{width:100%}.head .act .btn{flex:1}.head h1{font-size:20px}.ini.lg{width:42px;height:42px;font-size:14px}}
+.head .hsub{display:none!important}
+
+/* Auth pages */
+body.auth-mode{padding-left:0!important}
+body.auth-mode .drawer,body.auth-mode .band,body.auth-mode main{display:none!important}
+.auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.auth-brand{background:var(--band);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:48px;position:relative;overflow:hidden}
+.auth-brand::after{content:"";position:absolute;right:-160px;bottom:-200px;width:520px;height:520px;border-radius:50%;border:70px solid rgba(255,255,255,.04)}
+.auth-logo{width:220px;height:auto;color:#fff;position:relative;z-index:1}
+.auth-brand p{margin:0;color:rgba(255,255,255,.7);font-size:14px;text-align:center;max-width:30ch;position:relative;z-index:1}
+.auth-main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:var(--card)}
+.auth-mark{display:none;width:96px;height:auto;color:var(--accent);margin-bottom:28px}
+.auth-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:18px}
+.auth-card h1{font-size:26px;font-weight:800;margin:0;letter-spacing:-.01em}
+.auth-sub{margin:-10px 0 4px;color:var(--muted);font-size:14px}
+.auth-sub b{color:var(--ink)}
+.auth-sub.center{text-align:center}
+.lblrow{display:flex;justify-content:space-between;align-items:baseline}
+.link{color:var(--accent-deep);font-weight:700}
+.link.sm{font-size:13px}
+.pw{position:relative}
+.pw input{padding-right:48px}
+.pwbtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;color:var(--muted);border-radius:8px}
+.pwbtn:hover{color:var(--accent-deep)}
+.remember{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+.remember input{width:18px;height:18px;accent-color:var(--accent)}
+.btn.full{width:100%;height:50px;font-size:15px}
+.auth-note{display:flex;gap:8px;align-items:center;margin:0;font-size:13px;color:var(--muted)}
+.auth-note svg{width:16px;height:16px;color:var(--accent-deep)}
+.auth .back{color:var(--muted);margin-bottom:-4px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600}
+.auth .otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.auth .otp input{height:56px;text-align:center;font:inherit;font-size:22px;font-weight:700;border:1.5px solid var(--line);background:var(--field);border-radius:12px;outline:none;width:100%;min-width:0;color:var(--ink)}
+.auth .otp input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px var(--accent-tint)}
+.auth-ok{display:flex;gap:10px;align-items:center;background:var(--accent-tint);color:var(--accent-deep);padding:12px 14px;border-radius:12px;font-size:13.5px;font-weight:600}
+.auth-foot{margin:40px 0 0;font-size:12px;color:var(--muted)}
+@media (max-width:860px){.auth{grid-template-columns:1fr}.auth-brand{display:none}.auth-mark{display:block}.auth-main{justify-content:flex-start;padding-top:56px}}
+.phone{display:grid;grid-template-columns:minmax(0,132px) minmax(0,1fr);gap:8px}
+/* Brand: Nanma Mall blue */
+.drawer .logo svg,.mail .mh svg{color:#fff}
+.bar .logo svg,.logo-drop svg{color:var(--accent)}
+.logo svg{width:30px!important;height:38px!important}
+.logo-drop svg.lg{width:44px;height:56px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="436 352 220 276"><path fill="currentColor" d="M 622.93 449.10 C 618.01 444.55 613.49 439.58 608.46 435.15 C 599.83 427.54 590.37 421.35 579.29 417.87 C 564.26 413.16 549.84 414.93 535.85 421.79 C 528.73 425.28 522.24 429.81 515.44 433.83 C 509.41 437.41 503.08 440.19 496.03 441.04 C 487.80 442.03 479.85 440.72 472.02 438.30 C 467.29 436.84 462.64 435.12 457.75 434.22 C 456.56 434.00 455.36 433.84 454.16 433.66 C 462.02 402.65 494.15 367.10 544.22 369.24 C 594.85 371.40 627.35 412.93 629.22 453.89 C 626.75 452.54 624.82 450.85 622.93 449.10 M 437.81 448.89 C 437.26 452.18 437.18 455.50 437.18 458.82 C 437.17 500.62 437.17 542.41 437.17 584.21 C 437.18 594.08 437.18 603.95 437.20 613.82 C 437.20 614.39 436.79 615.26 438.03 615.25 C 441.98 615.19 445.94 615.18 449.89 615.16 C 451.04 615.06 450.44 614.17 450.44 613.71 C 450.48 592.92 450.47 572.12 450.47 551.33 C 450.48 523.10 450.49 494.87 450.50 466.63 C 450.81 466.68 451.13 466.70 451.43 466.79 C 456.84 468.38 460.63 471.94 463.46 476.67 C 466.46 481.68 467.62 487.20 468.03 492.93 C 468.02 493.19 468 493.46 468 493.72 C 468 515.09 467.99 536.47 468.00 557.84 C 468.00 570.93 468.02 584.01 468.04 597.10 C 467.99 597.62 467.95 598.15 467.90 598.67 C 467.17 605.44 465.32 611.58 458.36 615.13 L 497.40 615.13 C 494.01 613.55 491.39 611.66 489.13 609.30 C 484.25 604.19 481.69 598.02 480.84 591.08 C 480.52 586.55 480.67 582.01 480.67 577.48 C 480.65 550.35 480.64 523.23 480.63 496.10 C 481.23 496.07 481.57 496.54 481.97 496.85 C 485.16 499.34 487.79 502.36 490.04 505.70 C 495.41 513.64 499.33 522.35 503.42 530.96 C 509.67 544.16 515.46 557.58 522.38 570.46 C 527.36 579.73 532.81 588.69 539.98 596.46 C 548.99 606.23 559.63 613.16 573.10 614.96 C 576.57 615.43 580.05 615.32 583.53 614.99 C 580.98 613.89 578.51 612.72 576.14 611.36 C 564.49 604.72 555.35 595.44 547.82 584.46 C 539.58 572.45 533.53 559.29 527.42 546.15 C 521.17 532.67 515.28 519.02 508.42 505.83 C 502.36 494.19 495.63 482.98 486.21 473.66 C 476.52 464.08 465.44 457.28 451.37 456.62 C 450.55 456.58 450.46 456.25 450.5 455.56 C 450.68 451.92 451.08 448.31 451.59 444.70 C 451.73 443.71 452.17 443.55 453.05 443.59 C 456.11 443.72 459.15 444.03 462.15 444.66 C 468.02 445.90 473.44 448.40 478.94 450.66 C 495.08 457.31 510.33 455.82 524.77 445.92 C 529.82 442.48 534.80 438.93 540.05 435.78 C 554.81 426.90 570.19 425.37 586.25 431.83 C 595.14 435.42 602.93 440.80 610.29 446.84 C 616.28 451.76 622.01 457.01 628.97 460.62 C 629.27 460.78 629.53 460.94 629.53 461.31 C 629.53 464.86 629.53 468.41 629.53 472.23 C 626.18 470.19 623.55 467.77 620.95 465.32 C 614.75 459.51 608.41 453.88 600.87 449.76 C 591.30 444.55 581.22 442.65 570.48 444.85 C 562.16 446.56 554.85 450.48 547.96 455.27 C 542.94 458.76 538.04 462.44 532.67 465.41 C 523.14 470.70 513.08 472.67 502.29 470.44 C 497.12 469.37 492.35 467.31 487.67 464.96 C 487.63 465.01 487.58 465.05 487.53 465.09 C 491.72 469.89 496.54 473.96 502.01 477.20 C 510.18 482.03 518.93 484.19 528.41 482.42 C 535.45 481.10 541.54 477.68 547.36 473.69 C 552.66 470.05 557.55 465.80 563.22 462.70 C 574.26 456.67 585.73 455.22 597.67 459.72 C 603.57 461.93 608.69 465.47 613.64 469.27 C 618.20 472.77 622.49 476.64 627.44 479.58 C 629.21 480.64 629.75 481.82 629.59 483.75 C 629.51 484.82 629.22 485.03 628.22 484.94 C 623.42 484.50 618.75 485.26 614.21 486.80 C 605.18 489.84 598.11 495.59 592.11 502.83 C 586.87 509.17 582.91 516.32 578.70 523.33 C 577.21 525.82 575.74 528.33 573.66 530.39 C 570.95 533.10 568.02 533.05 565.39 530.26 C 564.16 528.95 563.23 527.41 562.33 525.85 C 559.07 520.20 556.19 514.31 552.29 509.03 C 546.03 500.55 538.02 494.76 527.42 493.07 C 524.83 492.66 522.19 492.51 519.57 492.96 C 520.96 493.57 522.26 494.23 523.52 494.99 C 529.68 498.73 533.75 504.32 537.21 510.44 C 541.43 517.87 544.51 525.83 548.03 533.59 C 550.45 538.89 553.04 544.08 557.51 548.01 C 561.44 551.46 565.98 553.08 571.24 552.20 C 576.73 551.28 580.29 547.73 583.17 543.32 C 585.31 540.05 586.83 536.45 588.61 532.98 C 590.80 528.72 592.69 524.28 596.04 520.73 C 596.70 520.03 597.33 519.26 598.42 518.96 L 598.42 520.35 C 598.42 544.78 598.42 569.21 598.41 593.64 L 598.41 613.90 C 598.41 614.57 598.22 615.26 599.36 615.23 C 603.26 615.16 607.17 615.16 611.07 615.14 C 611.85 614.92 611.48 614.26 611.48 613.82 C 611.53 581.34 611.54 548.85 611.57 516.37 C 611.82 514.44 611.99 512.50 612.36 510.60 C 614.29 500.86 620.77 494.12 629.44 492.92 C 629.48 493.71 629.56 494.50 629.56 495.28 C 629.56 522.18 629.56 549.07 629.56 575.97 C 629.56 588.51 629.55 601.07 629.60 613.62 C 629.60 614.10 629.03 614.93 630.07 615.15 C 633.03 615.17 635.98 615.21 638.93 615.22 C 642.83 615.23 642.82 615.23 642.82 611.28 C 642.82 561.16 642.78 511.03 642.85 460.91 C 642.88 446.42 640.59 432.37 634.78 419.10 C 618.91 382.79 591.48 361.27 552.02 356.12 C 528.96 353.12 507.17 357.89 487.20 369.89 C 467.17 381.93 453.01 399.07 444.45 420.80 C 441.24 428.92 439.01 437.32 438.14 446.05 Z M 437.81 448.89 "/>
+<path fill="currentColor" d="M 487.67 464.96 C 487.63 465.00 487.58 465.05 487.53 465.09 C 487.40 465.05 487.26 465.01 487.33 464.82 C 487.45 464.87 487.56 464.91 487.67 464.96 "/>
+<path fill="currentColor" d="M 482.60 724.64 L 482.60 714.26 L 478.59 714.26 L 478.59 713.22 L 487.83 713.22 L 487.83 714.26 L 483.81 714.26 L 483.81 724.64 Z M 482.60 724.64 "/>
+<path fill="currentColor" d="M 498.11 713.22 L 499.30 713.22 L 499.30 724.64 L 498.11 724.64 Z M 498.23 719.37 L 490.83 719.37 L 490.83 718.31 L 498.23 718.31 Z M 490.96 724.64 L 489.75 724.64 L 489.75 713.22 L 490.96 713.22 Z M 490.96 724.64 "/>
+<path fill="currentColor" d="M 508.02 723.66 C 508.70 723.66 509.34 723.55 509.92 723.31 C 510.50 723.08 511.01 722.75 511.44 722.32 C 511.87 721.89 512.20 721.39 512.44 720.82 C 512.68 720.24 512.80 719.62 512.80 718.93 C 512.80 718.25 512.68 717.62 512.44 717.04 C 512.20 716.47 511.87 715.97 511.44 715.54 C 511.01 715.11 510.50 714.78 509.92 714.55 C 509.34 714.31 508.70 714.19 508.02 714.19 C 507.33 714.19 506.69 714.31 506.11 714.55 C 505.52 714.78 505.01 715.11 504.58 715.54 C 504.15 715.97 503.82 716.47 503.57 717.04 C 503.32 717.62 503.20 718.25 503.20 718.93 C 503.20 719.60 503.32 720.23 503.57 720.81 C 503.82 721.38 504.15 721.89 504.58 722.32 C 505.01 722.75 505.52 723.08 506.11 723.31 C 506.69 723.55 507.33 723.66 508.02 723.66 M 508.02 724.74 C 507.16 724.74 506.36 724.60 505.63 724.31 C 504.89 724.02 504.26 723.61 503.72 723.08 C 503.18 722.55 502.76 721.94 502.46 721.24 C 502.16 720.54 502.01 719.76 502.01 718.93 C 502.01 718.09 502.16 717.32 502.46 716.62 C 502.76 715.92 503.18 715.30 503.72 714.78 C 504.26 714.25 504.89 713.84 505.62 713.55 C 506.35 713.26 507.15 713.12 508.02 713.12 C 508.88 713.12 509.67 713.26 510.40 713.55 C 511.13 713.84 511.76 714.25 512.30 714.76 C 512.84 715.29 513.26 715.91 513.56 716.61 C 513.86 717.32 514.01 718.09 514.01 718.93 C 514.01 719.76 513.86 720.54 513.56 721.25 C 513.26 721.96 512.84 722.57 512.30 723.09 C 511.76 723.61 511.13 724.02 510.40 724.31 C 509.67 724.60 508.88 724.74 508.02 724.74 "/>
+<path fill="currentColor" d="M 517.92 723.60 L 521.30 723.60 C 522.32 723.60 523.19 723.40 523.94 723.00 C 524.69 722.60 525.26 722.05 525.68 721.35 C 526.09 720.65 526.30 719.84 526.30 718.93 C 526.30 718.00 526.09 717.19 525.68 716.5 C 525.26 715.80 524.69 715.25 523.94 714.85 C 523.19 714.46 522.32 714.26 521.30 714.26 L 517.92 714.26 Z M 516.72 724.64 L 516.72 713.22 L 521.37 713.22 C 522.59 713.22 523.66 713.46 524.58 713.94 C 525.5 714.42 526.21 715.10 526.73 715.96 C 527.24 716.82 527.49 717.81 527.49 718.93 C 527.49 720.05 527.24 721.04 526.73 721.90 C 526.21 722.76 525.5 723.43 524.58 723.92 C 523.66 724.40 522.59 724.64 521.37 724.64 Z M 516.72 724.64 "/>
+<path fill="currentColor" d="M 534.80 724.74 C 533.35 724.74 532.20 724.32 531.36 723.48 C 530.52 722.64 530.10 721.41 530.10 719.76 L 530.10 713.22 L 531.31 713.22 L 531.31 719.71 C 531.31 721.06 531.62 722.06 532.23 722.70 C 532.83 723.34 533.69 723.66 534.80 723.66 C 535.92 723.66 536.79 723.34 537.40 722.70 C 538.01 722.06 538.32 721.06 538.32 719.71 L 538.32 713.22 L 539.49 713.22 L 539.49 719.76 C 539.49 721.41 539.07 722.64 538.24 723.48 C 537.41 724.32 536.26 724.74 534.80 724.74 "/>
+<path fill="currentColor" d="M 544.33 720.56 L 543.80 719.98 L 547.37 719.98 C 548.51 719.98 549.38 719.73 549.98 719.23 C 550.57 718.74 550.87 718.04 550.87 717.13 C 550.87 716.22 550.57 715.51 549.98 715.01 C 549.38 714.51 548.51 714.26 547.37 714.26 L 543.80 714.26 L 544.33 713.69 Z M 543.13 724.64 L 543.13 713.22 L 547.41 713.22 C 548.37 713.22 549.21 713.37 549.90 713.68 C 550.60 713.99 551.14 714.44 551.51 715.02 C 551.89 715.60 552.07 716.31 552.07 717.13 C 552.07 717.94 551.89 718.63 551.51 719.21 C 551.14 719.80 550.60 720.25 549.90 720.56 C 549.21 720.88 548.37 721.03 547.41 721.03 L 543.80 721.03 L 544.33 720.46 L 544.33 724.64 Z M 543.13 724.64 "/>
+<path fill="currentColor" d="M 559.37 724.74 C 557.91 724.74 556.76 724.32 555.92 723.48 C 555.09 722.64 554.67 721.41 554.67 719.76 L 554.67 713.22 L 555.88 713.22 L 555.88 719.71 C 555.88 721.06 556.18 722.06 556.79 722.70 C 557.40 723.34 558.26 723.66 559.37 723.66 C 560.49 723.66 561.35 723.34 561.97 722.70 C 562.58 722.06 562.88 721.06 562.88 719.71 L 562.88 713.22 L 564.05 713.22 L 564.05 719.76 C 564.05 721.41 563.64 722.64 562.81 723.48 C 561.98 724.32 560.83 724.74 559.37 724.74 "/>
+<path fill="currentColor" d="M 566.57 724.64 L 566.57 723.81 L 574.50 713.80 L 574.63 714.26 L 566.68 714.26 L 566.68 713.22 L 575.74 713.22 L 575.74 714.05 L 567.83 724.05 L 567.68 723.60 L 575.94 723.60 L 575.94 724.64 Z M 566.57 724.64 "/>
+<path fill="currentColor" d="M 586.68 713.22 L 587.87 713.22 L 587.87 724.64 L 586.68 724.64 Z M 586.79 719.37 L 579.40 719.37 L 579.40 718.31 L 586.79 718.31 Z M 579.53 724.64 L 578.32 724.64 L 578.32 713.22 L 579.53 713.22 Z M 579.53 724.64 "/>
+<path fill="currentColor" d="M 591.82 721.59 L 592.18 720.61 L 598.82 720.61 L 599.18 721.59 Z M 589.76 724.64 L 594.99 713.22 L 596.18 713.22 L 601.40 724.64 L 600.13 724.64 L 595.33 713.92 L 595.82 713.92 L 591.02 724.64 Z M 589.76 724.64 "/>
+<path fill="currentColor" d="M 456.19 651.57 C 452.41 647.51 448.63 643.48 444.85 639.46 C 444.82 640.28 444.79 641.37 444.76 642.73 C 444.73 644.10 444.72 645.96 444.72 648.32 C 444.72 648.93 444.73 649.69 444.74 650.59 C 444.75 651.49 444.77 652.43 444.78 653.42 C 444.80 654.41 444.82 655.41 444.85 656.43 C 444.88 657.45 444.91 658.39 444.94 659.27 C 444.96 660.14 444.99 660.91 445.02 661.56 C 445.05 662.21 445.08 662.66 445.11 662.89 C 444.64 662.83 444.14 662.80 443.58 662.80 C 443.00 662.80 442.46 662.83 441.97 662.89 C 442.03 662.60 442.09 662.06 442.16 661.27 C 442.24 660.49 442.30 659.55 442.36 658.46 C 442.42 657.37 442.48 656.19 442.56 654.91 C 442.63 653.63 442.69 652.35 442.73 651.07 C 442.78 649.79 442.81 648.53 442.84 647.32 C 442.87 646.09 442.89 645.00 442.89 644.04 C 442.89 641.25 442.88 638.85 442.86 636.84 C 442.85 634.84 442.81 633.34 442.75 632.35 L 443.45 632.35 C 445.23 634.27 447.12 636.33 449.14 638.52 C 451.17 640.72 453.17 642.89 455.17 645.02 C 457.16 647.16 459.05 649.18 460.83 651.09 C 462.62 652.99 464.19 654.62 465.53 655.95 L 465.53 650.02 C 465.53 646.96 465.50 643.99 465.46 641.10 C 465.42 638.20 465.32 635.48 465.18 632.92 C 465.76 633.07 466.25 633.14 466.66 633.14 C 467.01 633.14 467.48 633.07 468.06 632.92 C 468.00 633.56 467.93 634.52 467.86 635.80 C 467.79 637.08 467.71 638.44 467.64 639.90 C 467.57 641.35 467.50 642.78 467.44 644.17 C 467.39 645.57 467.36 646.69 467.36 647.53 L 467.36 650.15 C 467.36 651.14 467.37 652.17 467.38 653.25 C 467.39 654.32 467.41 655.41 467.42 656.50 C 467.44 657.59 467.45 658.60 467.47 659.55 C 467.48 660.5 467.49 661.32 467.49 662.01 L 467.49 663.46 L 466.88 663.46 C 463.53 659.59 459.97 655.62 456.19 651.57 "/>
+<path fill="currentColor" d="M 489.39 649.32 C 490.15 649.32 490.93 649.33 491.75 649.37 C 492.56 649.39 493.35 649.41 494.10 649.41 C 494.91 649.41 495.73 649.40 496.54 649.39 C 497.36 649.37 498.17 649.35 498.99 649.32 L 494.14 638.24 Z M 508.72 662.89 C 508.31 662.83 507.92 662.80 507.56 662.80 L 505.25 662.80 C 504.89 662.80 504.50 662.83 504.09 662.89 C 503.89 662.22 503.61 661.41 503.26 660.47 C 502.91 659.52 502.53 658.53 502.11 657.50 C 501.69 656.47 501.26 655.42 500.82 654.36 C 500.39 653.30 499.98 652.29 499.60 651.33 C 498.67 651.30 497.72 651.28 496.76 651.26 C 495.80 651.25 494.84 651.24 493.88 651.24 C 492.98 651.24 492.10 651.25 491.22 651.26 C 490.35 651.28 489.46 651.30 488.56 651.33 C 487.63 653.60 486.78 655.76 486.03 657.81 C 485.27 659.86 484.71 661.55 484.33 662.89 C 483.83 662.83 483.30 662.80 482.71 662.80 C 482.13 662.80 481.60 662.83 481.10 662.89 C 483.46 657.80 485.75 652.74 488 647.71 C 490.23 642.67 492.49 637.56 494.76 632.35 L 495.58 632.35 C 496.28 634.04 497.04 635.86 497.85 637.83 C 498.67 639.79 499.5 641.77 500.34 643.78 C 501.18 645.79 502.03 647.78 502.87 649.76 C 503.71 651.73 504.51 653.57 505.25 655.28 C 505.99 656.98 506.66 658.50 507.26 659.83 C 507.85 661.17 508.34 662.19 508.72 662.89 "/>
+<path fill="currentColor" d="M 536.77 651.57 C 532.99 647.51 529.21 643.48 525.42 639.46 C 525.39 640.28 525.37 641.37 525.34 642.73 C 525.31 644.10 525.29 645.96 525.29 648.32 C 525.29 648.93 525.30 649.69 525.32 650.59 C 525.33 651.49 525.34 652.43 525.36 653.42 C 525.37 654.41 525.39 655.41 525.42 656.43 C 525.45 657.45 525.48 658.39 525.51 659.27 C 525.54 660.14 525.57 660.91 525.60 661.56 C 525.63 662.21 525.66 662.66 525.69 662.89 C 525.22 662.83 524.71 662.80 524.16 662.80 C 523.58 662.80 523.04 662.83 522.55 662.89 C 522.60 662.60 522.67 662.06 522.74 661.27 C 522.81 660.49 522.88 659.55 522.94 658.46 C 523 657.37 523.06 656.19 523.14 654.91 C 523.21 653.63 523.26 652.35 523.31 651.07 C 523.35 649.79 523.39 648.53 523.42 647.32 C 523.45 646.09 523.46 645.00 523.46 644.04 C 523.46 641.25 523.46 638.85 523.44 636.84 C 523.42 634.84 523.39 633.34 523.33 632.35 L 524.03 632.35 C 525.80 634.27 527.70 636.33 529.72 638.52 C 531.75 640.72 533.75 642.89 535.74 645.02 C 537.73 647.16 539.62 649.18 541.41 651.09 C 543.20 652.99 544.76 654.62 546.10 655.95 L 546.10 650.02 C 546.10 646.96 546.08 643.99 546.04 641.10 C 546 638.20 545.90 635.48 545.75 632.92 C 546.33 633.07 546.83 633.14 547.24 633.14 C 547.58 633.14 548.05 633.07 548.63 632.92 C 548.57 633.56 548.51 634.52 548.44 635.80 C 548.36 637.08 548.29 638.44 548.22 639.90 C 548.14 641.35 548.08 642.78 548.02 644.17 C 547.96 645.57 547.93 646.69 547.93 647.53 L 547.93 650.15 C 547.93 651.14 547.94 652.17 547.96 653.25 C 547.97 654.32 547.98 655.41 548.00 656.50 C 548.01 657.59 548.03 658.60 548.05 659.55 C 548.06 660.5 548.07 661.32 548.07 662.01 L 548.07 663.46 L 547.46 663.46 C 544.11 659.59 540.55 655.62 536.77 651.57 "/>
+<path fill="currentColor" d="M 574.87 644.39 C 576.92 648.29 579.07 652.29 581.31 656.39 C 581.60 655.83 582.02 655.04 582.57 654.01 C 583.13 652.98 583.76 651.79 584.5 650.46 C 585.22 649.12 586.00 647.67 586.83 646.12 C 587.66 644.56 588.50 642.98 589.36 641.38 C 590.21 639.78 591.07 638.21 591.91 636.67 C 592.75 635.13 593.54 633.69 594.26 632.35 L 594.83 632.35 C 595.15 635.14 595.45 637.84 595.73 640.44 C 596.00 643.05 596.29 645.60 596.58 648.12 C 596.87 650.64 597.16 653.12 597.45 655.58 C 597.74 658.04 598.06 660.48 598.41 662.89 C 598.06 662.83 597.72 662.80 597.39 662.80 L 595.33 662.80 C 595.00 662.80 594.66 662.83 594.31 662.89 C 593.99 659.02 593.67 655.27 593.35 651.63 C 593.03 648.00 592.64 644.29 592.17 640.51 L 592.08 640.51 C 590.08 644.17 588.10 647.82 586.17 651.44 C 584.24 655.06 582.40 658.85 580.66 662.80 L 580.26 662.80 C 578.52 659.14 576.69 655.46 574.79 651.79 C 572.88 648.11 570.97 644.35 569.05 640.51 L 568.96 640.51 C 568.76 642.31 568.53 644.27 568.29 646.38 C 568.04 648.48 567.81 650.57 567.61 652.62 C 567.41 654.67 567.23 656.60 567.09 658.42 C 566.94 660.23 566.87 661.73 566.87 662.89 C 566.40 662.83 565.89 662.80 565.34 662.80 C 564.79 662.80 564.28 662.83 563.82 662.89 C 564.19 660.53 564.58 658.05 564.99 655.43 C 565.40 652.81 565.79 650.18 566.17 647.53 C 566.55 644.89 566.90 642.28 567.22 639.70 C 567.54 637.13 567.81 634.68 568.05 632.35 L 568.79 632.35 C 570.80 636.48 572.82 640.5 574.87 644.39 "/>
+<path fill="currentColor" d="M 618.69 649.32 C 619.45 649.32 620.24 649.33 621.05 649.37 C 621.87 649.39 622.65 649.41 623.41 649.41 C 624.22 649.41 625.03 649.40 625.85 649.39 C 626.66 649.37 627.48 649.35 628.29 649.32 L 623.45 638.24 Z M 638.02 662.89 C 637.62 662.83 637.23 662.80 636.87 662.80 L 634.55 662.80 C 634.19 662.80 633.80 662.83 633.40 662.89 C 633.19 662.22 632.92 661.41 632.57 660.47 C 632.22 659.52 631.83 658.53 631.41 657.50 C 630.99 656.47 630.56 655.42 630.13 654.36 C 629.69 653.30 629.28 652.29 628.91 651.33 C 627.97 651.30 627.03 651.28 626.07 651.26 C 625.11 651.25 624.15 651.24 623.19 651.24 C 622.29 651.24 621.40 651.25 620.53 651.26 C 619.66 651.28 618.77 651.30 617.87 651.33 C 616.94 653.60 616.09 655.76 615.33 657.81 C 614.58 659.86 614.01 661.55 613.64 662.89 C 613.14 662.83 612.60 662.80 612.02 662.80 C 611.44 662.80 610.90 662.83 610.41 662.89 C 612.76 657.80 615.06 652.74 617.30 647.71 C 619.54 642.67 621.79 637.56 624.06 632.35 L 624.89 632.35 C 625.59 634.04 626.34 635.86 627.16 637.83 C 627.97 639.79 628.80 641.77 629.65 643.78 C 630.49 645.79 631.33 647.78 632.17 649.76 C 633.02 651.73 633.81 653.57 634.55 655.28 C 635.30 656.98 635.96 658.50 636.56 659.83 C 637.16 661.17 637.64 662.19 638.02 662.89 "/>
+<path fill="currentColor" d="M 501.14 685.5 C 502.55 688.18 504.03 690.92 505.57 693.75 C 505.77 693.37 506.06 692.82 506.44 692.11 C 506.82 691.40 507.26 690.58 507.76 689.67 C 508.26 688.75 508.80 687.75 509.37 686.68 C 509.94 685.61 510.51 684.53 511.10 683.42 C 511.69 682.33 512.28 681.25 512.86 680.19 C 513.44 679.13 513.98 678.14 514.48 677.22 L 514.87 677.22 C 515.09 679.14 515.30 680.99 515.48 682.78 C 515.67 684.57 515.87 686.33 516.07 688.06 C 516.27 689.79 516.47 691.50 516.67 693.19 C 516.87 694.88 517.09 696.56 517.33 698.22 C 517.09 698.17 516.85 698.16 516.62 698.16 L 515.21 698.16 C 514.98 698.16 514.75 698.17 514.51 698.22 C 514.29 695.56 514.07 692.98 513.85 690.48 C 513.63 687.98 513.36 685.43 513.04 682.83 L 512.98 682.83 C 511.60 685.35 510.25 687.85 508.91 690.34 C 507.58 692.83 506.32 695.44 505.12 698.16 L 504.85 698.16 C 503.65 695.64 502.39 693.11 501.08 690.58 C 499.78 688.05 498.46 685.47 497.14 682.83 L 497.08 682.83 C 496.94 684.07 496.78 685.41 496.62 686.86 C 496.44 688.31 496.29 689.74 496.15 691.15 C 496.01 692.56 495.89 693.89 495.79 695.14 C 495.69 696.39 495.64 697.42 495.64 698.22 C 495.32 698.17 494.97 698.16 494.59 698.16 C 494.21 698.16 493.86 698.17 493.54 698.22 C 493.80 696.60 494.07 694.89 494.35 693.08 C 494.63 691.29 494.90 689.48 495.16 687.66 C 495.42 685.84 495.66 684.04 495.88 682.27 C 496.10 680.50 496.29 678.82 496.45 677.22 L 496.96 677.22 C 498.34 680.06 499.73 682.82 501.14 685.5 "/>
+<path fill="currentColor" d="M 531.28 688.89 C 531.80 688.89 532.34 688.90 532.90 688.92 C 533.46 688.94 534.00 688.95 534.52 688.95 C 535.08 688.95 535.64 688.94 536.20 688.93 C 536.76 688.92 537.32 688.91 537.88 688.89 L 534.55 681.27 Z M 544.57 698.22 C 544.29 698.17 544.03 698.16 543.78 698.16 L 542.19 698.16 C 541.94 698.16 541.67 698.17 541.39 698.22 C 541.25 697.76 541.06 697.20 540.82 696.55 C 540.58 695.90 540.32 695.22 540.03 694.51 C 539.73 693.80 539.44 693.08 539.14 692.35 C 538.84 691.62 538.56 690.92 538.30 690.27 C 537.66 690.25 537.01 690.23 536.35 690.22 C 535.69 690.21 535.03 690.21 534.37 690.21 C 533.75 690.21 533.14 690.21 532.54 690.22 C 531.94 690.23 531.33 690.25 530.71 690.27 C 530.07 691.83 529.49 693.31 528.97 694.72 C 528.45 696.13 528.06 697.30 527.80 698.22 C 527.46 698.17 527.09 698.16 526.69 698.16 C 526.29 698.16 525.92 698.17 525.58 698.22 C 527.20 694.72 528.78 691.24 530.32 687.78 C 531.86 684.32 533.41 680.80 534.97 677.22 L 535.54 677.22 C 536.02 678.38 536.54 679.63 537.10 680.98 C 537.66 682.33 538.23 683.70 538.81 685.08 C 539.39 686.46 539.97 687.83 540.55 689.19 C 541.13 690.55 541.67 691.81 542.19 692.98 C 542.69 694.15 543.16 695.20 543.57 696.12 C 543.98 697.04 544.31 697.74 544.57 698.22 "/>
+<path fill="currentColor" d="M 554.25 681.49 C 554.19 680.22 554.14 678.93 554.08 677.61 C 554.34 677.65 554.59 677.68 554.83 677.71 C 555.07 677.74 555.31 677.76 555.55 677.76 C 555.79 677.76 556.03 677.74 556.27 677.71 C 556.51 677.68 556.76 677.65 557.02 677.61 C 556.96 678.93 556.91 680.22 556.85 681.49 C 556.80 682.76 556.78 684.06 556.78 685.38 C 556.78 687.90 556.79 690.08 556.81 691.93 C 556.83 693.78 556.85 695.44 556.87 696.90 C 558.29 696.90 559.65 696.88 560.95 696.85 C 562.25 696.82 563.65 696.71 565.15 696.51 C 565.05 696.87 565.00 697.17 565.00 697.41 C 565.00 697.63 565.05 697.90 565.15 698.22 C 564.23 698.18 563.31 698.16 562.39 698.16 L 556.85 698.16 C 555.96 698.16 555.04 698.18 554.08 698.22 C 554.14 696.98 554.19 695.72 554.25 694.44 C 554.30 693.16 554.32 691.86 554.32 690.54 L 554.32 685.38 C 554.32 684.06 554.30 682.76 554.25 681.49 "/>
+<path fill="currentColor" d="M 575.55 681.49 C 575.5 680.22 575.44 678.93 575.38 677.61 C 575.64 677.65 575.89 677.68 576.13 677.71 C 576.37 677.74 576.61 677.76 576.85 677.76 C 577.09 677.76 577.33 677.74 577.57 677.71 C 577.81 677.68 578.06 677.65 578.32 677.61 C 578.26 678.93 578.21 680.22 578.16 681.49 C 578.10 682.76 578.08 684.06 578.08 685.38 C 578.08 687.90 578.09 690.08 578.11 691.93 C 578.13 693.78 578.15 695.44 578.17 696.90 C 579.59 696.90 580.95 696.88 582.25 696.85 C 583.55 696.82 584.95 696.71 586.45 696.51 C 586.35 696.87 586.30 697.17 586.30 697.41 C 586.30 697.63 586.35 697.90 586.45 698.22 C 585.53 698.18 584.61 698.16 583.69 698.16 L 578.16 698.16 C 577.26 698.16 576.34 698.18 575.38 698.22 C 575.44 696.98 575.5 695.72 575.55 694.44 C 575.60 693.16 575.62 691.86 575.62 690.54 L 575.62 685.38 C 575.62 684.06 575.60 682.76 575.55 681.49 "/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1H15v-5.5H9V20H4.5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="arrowr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="arrowl" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c0-3.5 2.8-5.8 6.2-5.8s6.2 2.3 6.2 5.8M15.5 4.7a3.4 3.4 0 0 1 0 6.6M17.6 14.5c2.2.6 3.6 2.6 3.6 5.5"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M2.8 12h2.6M18.6 12h2.6M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M20.5 3.5 10 14M20.5 3.5l-6.6 17-3.9-6.5-6.5-3.9z"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5zM14 3v4.5h4.5"/></symbol>
+  <symbol id="stack" viewBox="0 0 24 24"><path d="M8 7V4.6c0-.3.3-.6.6-.6H17l3 3v10.4a.6.6 0 0 1-.6.6H17"/><path d="M13 7H4.6a.6.6 0 0 0-.6.6v11.8c0 .3.3.6.6.6h11.8a.6.6 0 0 0 .6-.6V11z"/></symbol>
+  <symbol id="bank" viewBox="0 0 24 24"><path d="M3.5 9 12 4.5 20.5 9M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3.5 20h17"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="m4 20 1.1-4.6L15.8 4.7a1.6 1.6 0 0 1 2.3 0l1.2 1.2a1.6 1.6 0 0 1 0 2.3L8.6 18.9zM14 6.5l3.5 3.5"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 7 8.4 6 8.4-6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3.2 19.5 6v5.6c0 4.4-3.2 7.9-7.5 9.2-4.3-1.3-7.5-4.8-7.5-9.2V6z"/><path d="m9 12 2.1 2.1L15.2 10"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4.5V15M7.8 10.8 12 15l4.2-4.2M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+  <symbol id="building" viewBox="0 0 24 24"><path d="M4 20.5V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v15.5M15 9.5h4a1 1 0 0 1 1 1v10M2.5 20.5h19M7.5 8h4M7.5 11.5h4M7.5 15h4"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></symbol>
+  <symbol id="logout" viewBox="0 0 24 24"><path d="M14.5 4h4a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+</svg>
+
+<header class="band">
+  <div class="wrap">
+    <div class="bar">
+      <button class="menu-btn" id="openNav" aria-label="Open menu"><svg class="i"><use href="#menu"/></svg></button>
+      <div class="logo"><svg><use href="#logo"/></svg><div><b>NANMA MALL</b><small>KYC Admin</small></div></div>
+      <nav class="nav" id="nav">
+        <a href="#investors" data-n="investors"><svg class="i"><use href="#users"/></svg>Investors</a>
+        <a href="#create-link" data-n="create-link"><svg class="i"><use href="#link"/></svg>Invite links</a>
+        <a href="#app-settings" data-n="app-settings"><svg class="i"><use href="#gear"/></svg>Settings</a>
+      </nav>
+      <div class="me"><span>LLP Admin</span><div class="av">NM</div></div>
+    </div>
+    <div id="head"></div>
+  </div>
+</header>
+
+<div class="drawer" id="drawer">
+  <div class="scrim" data-close></div>
+  <div class="sheet">
+    <div class="logo"><svg><use href="#logo"/></svg><div><b>NANMA MALL</b><small>KYC Admin</small></div></div>
+    <div class="cap">Manage</div>
+    <a href="#dashboard" data-n="dashboard"><svg class="i"><use href="#home"/></svg>Dashboard</a>
+    <a href="#investors" data-n="investors"><svg class="i"><use href="#users"/></svg>Investors</a>
+    <a href="#create-link" data-n="create-link"><svg class="i"><use href="#link"/></svg>Invite links</a>
+    <a href="#documents" data-n="documents"><svg class="i"><use href="#stack"/></svg>Documents</a>
+    <div class="cap" style="margin-top:14px">Account</div>
+    <a href="#app-settings" data-n="app-settings"><svg class="i"><use href="#gear"/></svg>Settings</a>
+    <div class="foot">Signed in as LLP Admin<a href="#login" style="padding:10px 0;margin-top:6px"><svg class="i"><use href="#logout"/></svg>Sign out</a></div>
+  </div>
+</div>
+
+<!-- AUTH (login) -->
+<div class="auth" id="auth" hidden>
+  <aside class="auth-brand">
+    <svg id="authLogo" class="auth-logo" viewBox="436 352 220 392" aria-label="Nanma Mall Thodupuzha"></svg>
+    <p>Investor KYC admin for Nanma Mall Thodupuzha LLP</p>
+  </aside>
+  <div class="auth-main">
+    <svg class="auth-mark" viewBox="436 352 220 392" aria-hidden="true" id="authLogoM"></svg>
+
+    <form class="auth-card" data-auth="login" id="fLogin">
+      <h1>Sign in</h1>
+      <p class="auth-sub">Use your LLP admin account.</p>
+      <div class="f"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="username" value="admin@nanmamall.in"></div>
+      <div class="f"><label for="a-pass">Password</label>
+        <div class="pw"><input id="a-pass" type="password" autocomplete="current-password" value="••••••••••"><button type="button" class="pwbtn" id="pwToggle" aria-label="Show password"><svg class="i"><use href="#eye"/></svg></button></div></div>
+      <label class="remember"><input type="checkbox" id="a-rem" checked>Keep me signed in on this device</label>
+      <button class="btn primary full" type="submit">Sign in</button>
+    </form>
+
+    <p class="auth-foot">© 2026 Nanma Mall Thodupuzha LLP</p>
+  </div>
+</div>
+
+<main class="wrap">
+
+<!-- DASHBOARD -->
+<section data-view="dashboard" id="dash"></section>
+
+<!-- DOCUMENTS -->
+<section data-view="documents" id="documents" hidden></section>
+
+<!-- INVESTOR DETAIL -->
+<section data-view="investor" id="detail" hidden></section>
+
+<!-- INVESTORS -->
+<section data-view="investors" hidden>
+  <div class="card">
+    <div class="tools">
+      <label class="search"><svg class="i"><use href="#search"/></svg><input id="q" placeholder="Search name, email or PAN" aria-label="Search investors"></label>
+      <div class="filters" id="filters">
+        <button class="on" data-f="all">All<span>6</span></button>
+        <button data-f="done">Submitted<span>2</span></button>
+        <button data-f="prog">In progress<span>2</span></button>
+        <button data-f="sent">Link sent<span>1</span></button>
+        <button data-f="exp">Expired<span>1</span></button>
+      </div>
+      
+    </div>
+    <div class="thead cols"><span>Investor</span><span class="c-cat">Category</span><span>Status</span><span class="c-exp">Link expires</span><span></span></div>
+    <div id="rows"></div>
+    <div class="listfoot"><span>Showing 6 of 23 investors</span><button class="btn ghost sm">Load more</button></div>
+  </div>
+</section>
+
+<!-- CREATE LINK -->
+<section data-view="create-link" hidden>
+  <div class="two-col">
+    <form class="card pad" id="linkForm">
+            <div>
+        <h3 class="gtitle"><span class="n"><svg class="i"><use href="#user"/></svg></span>Investor</h3>
+        <div class="fields">
+          <div class="f"><label for="c-name">Investor or entity name <i>*</i></label><input id="c-name" value="Mariam Jacob"></div>
+          <div class="f"><label for="c-email">Email <i>*</i></label><input id="c-email" type="email" value="mariam.jacob@example.com"><span class="hint">The link and every OTP go here.</span></div>
+          <div class="f"><label for="c-mob">Mobile number <i>*</i></label><input id="c-mob" type="tel" inputmode="tel" autocomplete="tel" value="+91 94470 12345"><span class="hint">Include the country code, for example +91 98765 43210.</span></div>
+          <div class="f"><label for="c-cat">Category</label><select id="c-cat"><option>Let investor choose</option><option>Individual – Resident</option><option>NRI / OCI</option><option>Company</option><option>Partnership Firm</option><option>LLP</option><option>HUF</option><option>Trust / Society / Other</option></select></div>
+        </div>
+      </div>
+      <div class="group">
+        <h3 class="gtitle"><span class="n"><svg class="i"><use href="#cal"/></svg></span>Link validity</h3>
+        <div class="tags">
+          <label class="tag"><input type="radio" name="v">3 days</label><label class="tag"><input type="radio" name="v" checked>7 days</label><label class="tag"><input type="radio" name="v">15 days</label><label class="tag"><input type="radio" name="v">30 days</label><label class="tag"><input type="radio" name="v">Custom</label>
+        </div>
+        <div class="fields" style="margin-top:16px">
+          <div class="f"><label for="c-date">Expires on</label><input id="c-date" type="date" value="2026-12-06"></div>
+          <div class="f"><label for="c-time">At</label><input id="c-time" type="time" value="23:59"></div>
+        </div>
+        <div class="note"><svg class="i"><use href="#lock"/></svg><span>Works for one investor only. It's locked to this email, asks for a fresh OTP on every visit, and closes once the form is submitted.</span></div>
+      </div>
+      <div class="actions"><button class="btn primary" type="submit"><svg class="i"><use href="#send"/></svg>Create and send link</button><a class="btn ghost" href="#investors">Cancel</a></div>
+      <div class="linkbox" id="linkOut" hidden><code>https://kyc.nanmamall.in/i/8F3K-29QD-W7XA</code><button type="button" class="btn ghost sm" id="copyLink"><svg class="i"><use href="#copy"/></svg>Copy</button></div>
+    </form>
+    <div class="stack">
+      <div class="card pad">
+        <h3 class="gtitle" style="margin-bottom:14px">Investor slots</h3>
+        <div class="slotring">
+          <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="#E1E7F1" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="#1A58D3" stroke-width="9" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="115.3" transform="rotate(-90 42 42)"/></svg>
+          <div><b class="tnum">27 left</b><small>23 of 50 used. Change the total in <a href="#app-settings" style="color:var(--accent-deep);font-weight:700">Settings</a>.</small></div>
+        </div>
+      </div>
+      <div class="card pad">
+        <h3 class="gtitle" style="margin-bottom:14px">Email the investor gets</h3>
+        <div class="mail">
+          <div class="mh"><svg><use href="#logo"/></svg>Nanma Mall Thodupuzha LLP</div>
+          <div class="mb"><p><b style="color:var(--ink)">Complete your investor KYC</b></p><p>Dear Mariam Jacob, you've been invited to submit your KYC as a proposed investor partner. Open your private link and confirm with the code we email you.</p><span class="cta">Start my KYC</span><p style="margin:10px 0 0;font-size:12px;color:var(--muted)">Open until 6 Dec 2026, 11:59 PM. Only for you.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section data-view="app-settings" hidden>
+  <div class="two-col">
+    <div class="stack">
+    <div class="card pad">
+      <h3 class="gtitle"><span class="n"><svg class="i"><use href="#link"/></svg></span>Invite links</h3>
+      <div class="setrow"><div class="t"><b>Maximum investors</b><small>Total single-use links the LLP can send. 23 used.</small></div><input type="number" id="s-max" value="50" aria-label="Maximum investors"></div>
+      <div class="setrow"><div class="t"><b>Default link validity</b><small>You can still change it on each link.</small></div><select id="s-val" aria-label="Default link validity"><option>3 days</option><option selected>7 days</option><option>15 days</option><option>30 days</option></select></div>
+    </div>
+    <div class="card pad">
+      <h3 class="gtitle"><span class="n"><svg class="i"><use href="#pen"/></svg></span>Signature</h3>
+      <div class="setrow"><div class="t"><b>Drawn e-signature</b><small>Investor signs with a finger, stylus or mouse.</small></div><label class="toggle"><input type="checkbox" id="s-draw" data-sig checked aria-label="Drawn e-signature"><span></span></label></div>
+      <div class="setrow"><div class="t"><b>Typed name with OTP</b><small>Investor types their name and confirms with a new email code.</small></div><label class="toggle"><input type="checkbox" id="s-type" data-sig checked aria-label="Typed name with OTP"><span></span></label></div>
+      <p class="hint" id="sigHint" style="margin:12px 0 0;font-size:12.5px;color:var(--muted)">Both on: the investor chooses. Keep at least one on.</p>
+    </div>
+    </div>
+    <form class="card pad" onsubmit="return false">
+      <h3 class="gtitle"><span class="n"><svg class="i"><use href="#lock"/></svg></span>Change password</h3>
+      <div class="f" style="margin-bottom:16px"><label for="s-cur">Current password</label><input id="s-cur" type="password" autocomplete="current-password"></div>
+      <div class="f" style="margin-bottom:16px"><label for="s-new">New password</label><input id="s-new" type="password" autocomplete="new-password"><span class="hint">At least 8 characters.</span></div>
+      <div class="f"><label for="s-new2">Confirm new password</label><input id="s-new2" type="password" autocomplete="new-password"></div>
+      <div class="actions"><button class="btn primary" type="button" data-toast="Password updated" style="width:100%">Update password</button></div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<div class="switch">
+  <div class="list" id="swList" hidden><a href="#login">Login</a><a href="#dashboard">Dashboard</a><a href="#investors">Investors</a><a href="#investor-2">Investor details</a><a href="#documents">Documents</a><a href="#create-link">Create invite link</a><a href="#app-settings">Settings</a></div>
+  <button id="swBtn" type="button"><svg class="i"><use href="#grid"/></svg>SCREENS</button>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ic=id=>`<svg class="i"><use href="#${id}"/></svg>`;
+const people=[
+ {n:'Joseph Mathew',e:'joseph.m@example.com',cat:'Individual – Resident',st:'done',exp:'2 Dec 2026',left:'Closed',pan:'AQWPM5521K',dob:'02 Aug 1971',mob:'+91 94471 22018',addr:'Puthenpurackal House, Muthalakodam, Thodupuzha 685605',amt:'₹50,00,000',piu:'4',src:'Business income',res:'Resident',nom:'Leena Joseph (Spouse)',files:9,size:'4.8 MB',sig:'Drawn signature',sub:'27 Nov 2026, 4:18 PM',ver:true},
+ {n:'Fathima Rasheed',e:'fathima.r@example.com',cat:'NRI / OCI',st:'done',exp:'5 Dec 2026',left:'Closed',pan:'BHTPR7730D',dob:'19 Jan 1986',mob:'+971 50 412 7781',addr:'Villa 14, Al Barsha 2, Dubai, UAE',amt:'₹1,00,00,000',piu:'8',src:'Salary / savings, Investments',res:'NRI',nom:'Rasheed Ali (Father)',files:14,size:'6.2 MB',sig:'Typed name + OTP',sub:'28 Nov 2026, 11:05 AM'},
+ {n:'Kurian Exports Pvt Ltd',mob:'+91 98470 33410',e:'accounts@example.com',cat:'Company',st:'prog',exp:'4 Dec 2026',left:'5 days left',step:3,files:7},
+ {n:'Anitha Varghese',mob:'+91 94950 61782',e:'anitha.v@example.com',cat:'Individual – Resident',st:'sent',exp:'6 Dec 2026',left:'7 days left'},
+ {n:'Sreekumar Nair (HUF)',mob:'+91 99610 44257',e:'sk.nair@example.com',cat:'HUF',st:'exp',exp:'25 Nov 2026',left:'4 days ago'},
+ {n:'Al Ameen Traders',mob:'+91 94461 80923',e:'alameen@example.com',cat:'Partnership Firm',st:'prog',exp:'8 Dec 2026',left:'9 days left',step:2,files:3},
+];
+const st={done:['b-done','Submitted'],prog:['b-prog','In progress'],sent:['b-sent','Link sent'],exp:['b-exp','Expired']};
+const tint={done:['#EAF0FC','#1446AE'],prog:['#fdf3e2','#c9811a'],sent:['#EEF0F5','#5B6478'],exp:['#fcebea','#cf4038']};
+const steps=['Your details','Documents','Bank accounts','Declarations','Review & sign'];
+const docs=['PAN','Recent photograph','Address for service','Specimen signature','Source of funds proof','Passport','Visa / residence permit','Overseas address proof','Indian address proof','Inward remittance certificate','Schedule III declaration','Statement – paying account','Statement – receiving account','Nominee PAN'];
+const ini=n=>n.replace(/\(.*\)/,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('');
+const badge=p=>p.ver?`<span class="badge b-done">Verified</span>`:`<span class="badge ${st[p.st][0]}">${st[p.st][1]}</span>`;
+
+/* ---------- list ---------- */
+$('#rows').innerHTML=people.map((p,i)=>{const t=tint[p.st];return `<div class="row" data-i="${i}">
+ <a class="rowhead cols" href="#investor-${i+1}"><span class="who"><span class="ini" style="background:${t[0]};color:${t[1]}">${ini(p.n)}</span><span style="min-width:0"><b>${p.n}</b><small>${p.e}</small></span></span>
+ <span class="cat c-cat">${p.cat}</span><span>${badge(p)}</span><span class="exp c-exp tnum">${p.exp}<small>${p.left}</small></span><span class="chev">${ic('arrowr')}</span></a></div>`}).join('');
+let filter='all';
+function apply(){const q=$('#q').value.toLowerCase();$$('.row').forEach(r=>{const p=people[r.dataset.i];r.hidden=!((filter==='all'||p.st===filter)&&(p.n+p.e+(p.pan||'')).toLowerCase().includes(q));});}
+$('#q').addEventListener('input',apply);
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;$$('#filters button').forEach(x=>x.classList.toggle('on',x===b));apply();});
+
+const stats=`<div class="stats"><div class="stat"><small>Slots used</small><b class="tnum">23 <span>/ 50</span></b><div class="mini"><i style="width:46%"></i></div></div><div class="stat"><small>Submitted</small><b class="tnum">11</b></div><div class="stat"><small>In progress</small><b class="tnum">7</b></div><div class="stat"><small>Waiting or expired</small><b class="tnum">5</b></div></div>`;
+/* ---------- dashboard ---------- */
+const funnel=[['Invited',23],['Opened and verified email',18],['Submitted',11],['Verified by LLP',6]];
+const expiring=[[2,'Kurian Exports Pvt Ltd','4 Dec','5 days','Step 3 of 5'],[3,'Anitha Varghese','6 Dec','7 days','Not opened'],[5,'Al Ameen Traders','8 Dec','9 days','Step 2 of 5']];
+const recent=[['Fathima Rasheed submitted her KYC','Today, 11:05 AM',2],['Kurian Exports reached Bank accounts','Today, 8:12 AM',3],['Joseph Mathew marked as verified','Yesterday, 5:40 PM',1],['Link sent to Anitha Varghese','Yesterday, 10:30 AM',4],['Sreekumar Nair (HUF) link expired','25 Nov, 11:59 PM',5]];
+const cats=[['Individual – Resident',5,'₹2.6 Cr'],['NRI / OCI',3,'₹3.1 Cr'],['Company',1,'₹1.5 Cr'],['Partnership / LLP',1,'₹0.8 Cr'],['HUF / Trust',1,'₹0.4 Cr']];
+$('#dash').innerHTML=stats+`
+ <div class="dgrid">
+  <div class="card pad span2"><div class="chead"><h3 class="gtitle" style="margin:0"><span class="n">${ic('chart')}</span>Where investors are</h3><span class="muted">23 invited</span></div>
+   <div class="funnel">${funnel.map((f,i)=>`<div class="frow"><span class="fl">${f[0]}</span><span class="fbar"><i style="width:${f[1]/23*100}%;opacity:${1-i*.13}"></i></span><b class="tnum">${f[1]}</b></div>`).join('')}</div></div>
+  <div class="card pad"><div class="chead"><h3 class="gtitle" style="margin:0"><span class="n">${ic('bank')}</span>Proposed capital</h3></div>
+   <div class="bignum tnum">₹8.4 Cr</div><p class="muted" style="margin:2px 0 16px">from 11 submitted · 52 PIUs</p>
+   <ul class="catlist">${cats.map(c=>`<li><span>${c[0]}</span><em class="tnum">${c[1]}</em><b class="tnum">${c[2]}</b></li>`).join('')}</ul></div>
+  <div class="card pad"><div class="chead"><h3 class="gtitle" style="margin:0"><span class="n">${ic('clock')}</span>Links expiring this week</h3></div>
+   <ul class="mini-list">${expiring.map(x=>`<li><a href="#investor-${x[0]+1}"><span class="ini sm" style="background:${tint[people[x[0]].st][0]};color:${tint[people[x[0]].st][1]}">${ini(x[1])}</span><span class="t"><b>${x[1]}</b><small>${x[4]} · closes ${x[2]}</small></span></a><button class="btn ghost sm" data-toast="Link extended by 7 days">Extend</button></li>`).join('')}</ul></div>
+  <div class="card pad"><div class="chead"><h3 class="gtitle" style="margin:0"><span class="n">${ic('check')}</span>Ready to review</h3><span class="muted">5 waiting</span></div>
+   <ul class="mini-list">${[[1,'Fathima Rasheed','Submitted today'],[0,'Joseph Mathew','Verified yesterday']].map(x=>`<li><a href="#investor-${x[0]+1}"><span class="ini sm" style="background:#EAF0FC;color:#1446AE">${ini(x[1])}</span><span class="t"><b>${x[1]}</b><small>${x[2]}</small></span></a><a class="btn ghost sm" href="#investor-${x[0]+1}">Open</a></li>`).join('')}</ul>
+   <a class="morelink" href="#investors">See all submitted ${ic('arrowr')}</a></div>
+  <div class="card pad"><div class="chead"><h3 class="gtitle" style="margin:0"><span class="n">${ic('bell')}</span>Recent activity</h3></div>
+   <ul class="timeline">${recent.map(r=>`<li><a href="#investor-${r[2]}">${r[0]}</a><small>${r[1]}</small></li>`).join('')}</ul></div>
+ </div>`;
+
+/* ---------- detail ---------- */
+function kvPanel(icon,title,rows){return `<div class="panel"><p class="ptitle">${ic(icon)}${title}</p><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>`;}
+function dOverview(p){
+  if(p.st!=='done'){
+    const pct=p.step?p.step*20-10:0;
+    return `<div class="pcols">${kvPanel('link','Invite',[['Email',p.e],['Mobile',p.mob],['Category',p.cat],['Expires',p.exp+', 11:59 PM'],['Use','One investor only']])}
+     <div class="panel"><p class="ptitle">${ic('clock')}Progress</p>${p.step?`<b>Step ${p.step} of 5 · ${steps[p.step-1]}</b><div class="progress"><i style="width:${pct}%"></i></div><ol class="stepdots">${steps.map((s,i)=>`<li class="${i+1<p.step?'d':i+1===p.step?'o':''}">${s}</li>`).join('')}</ol>`:`<b>${p.st==='exp'?'Link expired before it was opened':'Not opened yet'}</b><p class="muted" style="margin:6px 0 0">${p.st==='exp'?'Send a new link to try again.':'The investor has the email but hasn\'t verified yet.'}</p>`}</div></div>`;
+  }
+  return `<div class="pcols">
+   ${kvPanel('user','Investor',[['Name',p.n],['Category',p.cat],['PAN',p.pan],['Date of birth',p.dob],['Email',p.e],['Mobile',p.mob],['Address',p.addr],['Residence',p.res]])}
+   ${kvPanel('bank','Contribution',[['Amount',`<span class="tnum">${p.amt}</span>`],['PIUs',p.piu],['Source of funds',p.src],['Nominee',p.nom]])}
+   <div class="panel"><p class="ptitle">${ic('pen')}Signature · ${p.sig}</p><div class="sig">${p.n}</div><p class="muted" style="margin:10px 0 0;font-size:12.5px">Signed ${p.sub} at Thodupuzha. Email verified by OTP.</p></div>
+   <div class="panel"><p class="ptitle">${ic('shield')}Declarations</p><ul class="docs">${['Lawful source of funds','Residential status is correct','Consent to data processing','Information is accurate'].map(d=>`<li><span class="ck">${ic('check')}</span><span>${d}</span></li>`).join('')}</ul></div></div>`;
+}
+function dDocs(p){
+  if(p.st!=='done')return `<div class="panel muted">Documents appear here once the investor submits. Uploads are mandatory, so every submission comes with a complete merged PDF.</div>`;
+  const list=docs.slice(0,p.files);
+  return `<div class="panel"><p class="ptitle">${ic('stack')}${p.files} uploaded</p><ul class="docs big">${list.map((d,i)=>`<li class="${i<p.files?'':'miss'}"><span class="ck">${ic('check')}</span><span>${d}</span><em>${i<p.files?(0.3+((i*7)%10)/10).toFixed(1)+' MB':'Missing'}</em>${i<p.files?`<button class="btn ghost sm" data-toast="Opens ${d}">View</button>`:''}</li>`).join('')}</ul></div>`;
+}
+function dBank(p){
+  if(p.st!=='done')return `<div class="panel muted">Bank details show here once the investor finishes that step.</div>`;
+  const nri=p.res==='NRI';
+  return `<div class="pcols">${kvPanel('bank','5.1 Pays from',[['Type',nri?'NRE':'Resident savings'],['Holder',p.n],['Sole / joint','Sole'],['Bank',nri?'Emirates NBD, Dubai':'Federal Bank, Thodupuzha'],['Country',nri?'UAE':'India'],['Account','•••• 5521'],[nri?'SWIFT':'IFSC',nri?'EBILAEAD':'FDRL0001234'],['Currency',nri?'AED':'INR'],['Mode',nri?'SWIFT / wire':'NEFT / RTGS']])}
+   ${kvPanel('bank','5.2 Receives into',[['Type',nri?'NRO':'Resident'],['Holder',p.n],['Sole / joint','Joint'],['Bank','South Indian Bank, Thodupuzha'],['IFSC','SIBL0000123']])}</div>`;
+}
+function dAct(p){
+  const ev=[[`Link created and sent to ${p.e}`,'22 Nov 2026, 10:30 AM']];
+  if(p.st==='prog'||p.st==='done')ev.push(['Email OTP verified','23 Nov 2026, 7:48 PM']);
+  if(p.st==='done')ev.push([`Signed (${p.sig}) and submitted`,p.sub],['KYC PDF emailed to investor',p.sub]);
+  if(p.ver)ev.push(['Marked as verified by LLP Admin','28 Nov 2026, 5:40 PM']);
+  if(p.st==='exp')ev.push(['Link expired without being opened','25 Nov 2026, 11:59 PM']);
+  return `<div class="panel"><ul class="timeline">${ev.map(e=>`<li>${e[0]}<small>${e[1]}</small></li>`).join('')}</ul></div>`;
+}
+function detail(i){
+  const p=people[i];
+  const aside=p.st==='done'?`<div class="pdfcard"><div><span class="ico">PDF</span><b>Merged documents</b><small>${p.files} files · ${p.size} · one PDF</small></div><div><button class="btn gold" data-toast="Opens the merged documents PDF">${ic('stack')}Open PDF</button><button class="btn" style="background:rgba(255,255,255,.1);color:#fff;margin-top:8px;width:100%" data-toast="Opens the signed KYC PDF">${ic('file')}Signed KYC form</button></div></div>`
+   :`<div class="card pad"><p class="ptitle">${ic('stack')}Documents PDF</p><p class="muted" style="margin:0">The merged PDF appears here once the investor submits.</p></div>`;
+  $('#detail').innerHTML=`<div class="dlayout"><div class="card pad" style="min-width:0">
+    <div class="seg" data-tabs>${[['ov','Overview'],['docs','Documents'],['bank','Bank accounts'],['act','Activity']].map((x,j)=>`<button type="button" data-t="${x[0]}" class="${j?'':'on'}">${x[1]}</button>`).join('')}</div>
+    <div class="panes"><div data-pane="ov">${dOverview(p)}</div><div data-pane="docs" hidden>${dDocs(p)}</div><div data-pane="bank" hidden>${dBank(p)}</div><div data-pane="act" hidden>${dAct(p)}</div></div></div>
+   <div class="stack">${aside}
+    <div class="card pad"><p class="ptitle">${ic('link')}Link</p><dl class="kv"><dt>Status</dt><dd>${p.st==='done'?'Closed after submit':p.st==='exp'?'Expired':'Open'}</dd><dt>Expires</dt><dd>${p.exp}</dd><dt>Use</dt><dd>One investor only</dd></dl>
+     ${p.st!=='done'?`<div style="display:grid;gap:8px;margin-top:16px"><button class="btn ghost sm" data-toast="Link sent again">${ic('send')}${p.st==='exp'?'Send new link':'Resend link'}</button><button class="btn ghost sm" data-toast="Link extended by 7 days">${ic('cal')}Extend 7 days</button><button class="btn ghost sm" data-toast="Link revoked">${ic('lock')}Revoke link</button></div>`:''}</div>
+    <div class="card pad"><p class="ptitle">${ic('pen')}Internal note</p><div class="f"><textarea id="note-${i}" aria-label="Internal note" placeholder="Only the LLP team sees this">${p.st==='done'?'Called on 28 Nov. Original passport to be seen at the office.':''}</textarea></div></div>
+   </div></div>`;
+  const t=tint[p.st];
+  return `<div class="head dhead"><div class="ht"><span class="ini lg" style="background:${t[0]};color:${t[1]}">${ini(p.n)}</span><div style="min-width:0"><nav class="crumbs" aria-label="Breadcrumb"><a href="#dashboard">KYC Admin</a><span>/</span><a href="#investors">Investors</a><span>/</span>${p.n}</nav><h1>${p.n} ${badge(p)}</h1><p class="hsub">${p.cat} <i></i> ${p.e} <i></i> Link ${p.st==='done'?'closed':p.st==='exp'?'expired':'open until '+p.exp}</p></div></div>
+   <div class="act dact">${p.st==='done'?`<button class="btn ghost" data-toast="Asked the investor for more documents">${ic('mail')}Ask for documents</button><button class="btn primary" data-toast="Marked as verified">${ic('check')}Mark verified</button>`:`<button class="btn primary" data-toast="Reminder sent">${ic('send')}Send reminder</button>`}</div></div>`;
+}
+
+/* ---------- documents page ---------- */
+const docRows=[
+ ...people.map((p,i)=>({href:'#investor-'+(i+1),p})).filter(r=>r.p.st==='done'),
+ ...[['Thomas Kurian','Individual – Resident',9,'3.9 MB','26 Nov 2026'],['Malabar Gold Traders LLP','LLP',13,'7.4 MB','25 Nov 2026'],['Dr. Susan George','NRI / OCI',14,'5.6 MB','24 Nov 2026'],['St. Mary\'s Educational Trust','Trust / Society',12,'6.8 MB','22 Nov 2026']].map(x=>({href:'#investors',p:{n:x[0],cat:x[1],files:x[2],size:x[3],sub:x[4],st:'done'}}))
+];
+function renderDocs(){
+  const q=($('#dq')||{value:''}).value.toLowerCase();
+  $('#docRows').innerHTML=docRows.filter(r=>(r.p.n+r.p.cat).toLowerCase().includes(q)).map(r=>`<div class="drow"><a class="who" href="${r.href}"><span class="ini" style="background:#EAF0FC;color:#1446AE">${ini(r.p.n)}</span><span style="min-width:0"><b>${r.p.n}</b><small>${r.p.cat}</small></span></a>
+    <div class="dinfo"><span class="pdfico">PDF</span><span><b class="tnum">${r.p.files} documents · ${r.p.size}</b><small class="muted">Submitted ${r.p.sub.split(',')[0]}</small></span></div>
+    <div class="dbtns"><button class="btn primary sm" data-toast="Opens the merged documents PDF">${ic('stack')}Open PDF</button><button class="btn ghost sm" data-toast="Downloads the merged PDF">${ic('download')}Download</button></div></div>`).join('')||`<p class="muted" style="padding:24px">No investors match.</p>`;
+}
+$('#documents').innerHTML=`<div class="card">
+  <div class="tools"><label class="search"><svg class="i"><use href="#search"/></svg><input id="dq" placeholder="Search investor" aria-label="Search documents"></label>
+   </div>
+  <div id="docRows"></div>
+  <div class="listfoot"><span>Showing 6 of 11 submitted investors. Every submission includes all required documents, merged into one PDF.</span></div></div>`;
+renderDocs();
+$('#dq').addEventListener('input',renderDocs);
+
+
+/* ---------- auth ---------- */
+['#authLogo','#authLogoM'].forEach(id=>$(id).innerHTML=$('#logo').innerHTML);
+$('#fLogin').addEventListener('submit',e=>{e.preventDefault();location.hash='dashboard';});
+$('#pwToggle').addEventListener('click',()=>{const i=$('#a-pass');i.type=i.type==='password'?'text':'password';});
+
+/* ---------- signature settings: keep one on ---------- */
+document.querySelectorAll('[data-sig]').forEach(c=>c.addEventListener('change',()=>{const on=[...document.querySelectorAll('[data-sig]')].filter(x=>x.checked);if(!on.length){c.checked=true;const h=document.getElementById('sigHint');h.textContent='At least one signing method must stay on.';h.style.color='var(--accent-deep)';}}));
+/* ---------- shared ---------- */
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400);};
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tabs] button');if(tb){const w=tb.closest('[data-tabs]');$$('button',w).forEach(b=>b.classList.toggle('on',b===tb));const scope=w.nextElementSibling&&w.nextElementSibling.classList.contains('panes')?w.nextElementSibling:w.parentElement;$$(':scope>[data-pane]',scope).forEach(p=>p.hidden=p.dataset.pane!==tb.dataset.t);}
+  const t=e.target.closest('[data-toast]');if(t){e.preventDefault();toast(t.dataset.toast);}
+  if(e.target.closest('#openNav'))$('#drawer').classList.add('open');
+  if(e.target.closest('[data-close]')||e.target.closest('.sheet a'))$('#drawer').classList.remove('open');
+});
+$('#linkForm').addEventListener('submit',e=>{e.preventDefault();$('#linkOut').hidden=false;toast('Link created and emailed to the investor');});
+$('#copyLink').addEventListener('click',()=>{const x=$('#linkOut code').textContent;try{navigator.clipboard.writeText(x).then(()=>toast('Link copied'),()=>toast('Select the link to copy it'));}catch(_){toast('Select the link to copy it');}});
+$('#swBtn').onclick=()=>$('#swList').hidden=!$('#swList').hidden;
+$('#swList').onclick=e=>{if(e.target.closest('a'))$('#swList').hidden=true;};
+
+const H=(crumb,title,sub,act='',icon='')=>`<div class="head"><div class="ht">${icon?`<span class="hicon">${ic(icon)}</span>`:''}<div style="min-width:0"><nav class="crumbs" aria-label="Breadcrumb"><a href="#dashboard">KYC Admin</a>${crumb.map(c=>`<span>/</span>${c}`).join('')}</nav><h1>${title}</h1><p class="hsub">${sub}</p></div></div>${act?`<div class="act">${act}</div>`:''}</div>`;
+const newBtn=`<a class="btn primary" href="#create-link">${ic('plus')}Create invite link</a>`;
+const heads={
+ dashboard:H([],'Dashboard',`Sunday, 29 November 2026 <i></i> 27 of 50 investor slots left`,newBtn,'home'),
+ investors:H(['Investors'],'Investors',`23 invited <i></i> 11 submitted <i></i> 7 in progress`,`<button class="btn ghost" data-toast="In the live app this exports a spreadsheet">${ic('download')}Export</button>${newBtn}`,'users'),
+ documents:H(['Documents'],'Documents',`11 merged PDFs <i></i> 61 MB`,`<button class="btn ghost" data-toast="Downloads every merged PDF as one ZIP">${ic('download')}Download all</button>`,'stack'),
+ 'create-link':H([`<a href="#investors">Invite links</a>`,'New link'],'Create invite link',`Single-use link, locked to one email <i></i> 27 slots left`,'','link'),
+ 'app-settings':H(['Settings'],'Settings',`Changes apply to links you create from now on`,`<button class="btn primary" data-toast="Settings saved">${ic('check')}Save changes</button>`,'gear')
+};
+const AUTH=['login'];
+function route(){let v=location.hash.slice(1),nav=v,h;
+  const isAuth=AUTH.includes(v);document.body.classList.toggle('auth-mode',isAuth);$('#auth').hidden=!isAuth;
+  if(isAuth){$$('[data-auth]').forEach(f=>f.hidden=f.dataset.auth!==v);$$('#swList a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));scrollTo(0,0);return;}
+  const m=v.match(/^investor-(\d+)$/);
+  if(m&&people[m[1]-1]){h=detail(m[1]-1);nav='investors';v='investor';}
+  else{if(!heads[v])v='dashboard';nav=v;h=heads[v];}
+  $$('main [data-view]').forEach(s=>s.hidden=s.dataset.view!==v);$('#head').innerHTML=h;
+  $$('[data-n]').forEach(a=>a.classList.toggle('on',a.dataset.n===nav));
+  $$('#swList a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===location.hash||(!location.hash&&a.getAttribute('href')==='#dashboard')));scrollTo(0,0);}
+addEventListener('hashchange',route);route();
+})();
+</script>

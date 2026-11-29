@@ -1,0 +1,859 @@
+<title>Nanma Mall Investor KYC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Dancing+Script:wght@600&display=swap">
+<style>
+/* Layout: white fixed sidebar + light grey workspace, white cards, green letter-spaced section titles (matches the reference). Single light look by choice. */
+:root{
+  color-scheme:light;
+  --bg:#f7f7f7;
+  --surface:#ffffff;
+  --row:#fafafa;
+  --row-hover:#f4f4f4;
+  --line:#ececec;
+  --line-strong:#dcdcdc;
+  --ink:#3d3d3d;
+  --ink-strong:#232323;
+  --muted:#a3a3a3;
+  --soft:#c9c9c9;
+  --green:#33c47a;
+  --green-deep:#159a56;
+  --green-tint:#eefaf3;
+  --icon:#2a9db5;
+  --amber:#d98a1c; --amber-tint:#fdf4e6;
+  --red:#d6453d; --red-tint:#fcecea;
+  --blue:#2a7fd4; --blue-tint:#eaf3fc;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.03);
+  --font:"Montserrat",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --script:"Dancing Script","Brush Script MT",cursive;
+  --side:240px;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{font-family:var(--font);font-size:13px;color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--surface)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- Shell ---------- */
+.shell{display:flex;min-height:100vh}
+.side{width:var(--side);background:var(--surface);flex:none;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;border-right:1px solid #f1f1f1;z-index:40;overflow-y:auto}
+.brand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px 34px}
+.brand svg{width:56px;height:56px}
+.brand b{font-size:12px;letter-spacing:.18em;color:var(--ink-strong);font-weight:700}
+.brand small{font-size:10px;letter-spacing:.14em;color:var(--muted);margin-top:-6px}
+.nav{display:flex;flex-direction:column}
+.nav a{display:flex;align-items:center;gap:16px;padding:11px 32px;color:#555;font-size:12.5px;position:relative}
+.nav a svg{color:var(--icon)}
+.nav a:hover{background:#fbfbfb}
+.nav a.on{background:#f5f5f5;color:var(--ink-strong)}
+.nav a.on::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:var(--green-deep)}
+.nav .cap{font-size:10px;letter-spacing:.16em;color:var(--soft);padding:22px 32px 8px}
+.side-foot{margin-top:auto;padding:18px 32px 24px;font-size:11px;color:var(--muted);border-top:1px solid #f3f3f3}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:62px;background:var(--surface);display:flex;align-items:center;gap:14px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));position:sticky;top:env(safe-area-inset-top,0px);z-index:30;border-bottom:1px solid #f1f1f1}
+.top .crumb{display:flex;align-items:center;gap:14px;font-weight:600;color:#444;font-size:13px;min-width:0}
+.top .crumb svg{color:var(--icon);width:22px;height:22px}
+.top .crumb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#e8f1ee;color:var(--green-deep);display:grid;place-items:center;font-weight:700;font-size:12px}
+.caret{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #d4d4d4}
+.menu-btn{display:none;color:#555;margin-left:-4px}
+.content{padding:24px max(36px,env(safe-area-inset-right,0px)) 48px max(36px,env(safe-area-inset-left,0px));max-width:1100px;width:100%}
+.scrim{display:none}
+
+/* ---------- Common pieces ---------- */
+.btn-card{display:inline-flex;align-items:center;gap:8px;background:var(--surface);box-shadow:var(--shadow);height:38px;padding:0 24px;font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--ink-strong);text-transform:uppercase;border-radius:2px}
+.btn-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:30px;padding:0 26px;border:1.5px solid #cfcfcf;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#333;background:var(--surface);white-space:nowrap}
+.pill:hover{border-color:#999}
+.pill svg{width:15px;height:15px}
+.pill.green{border-color:var(--green);color:var(--green-deep)}
+.pill.solid{background:var(--green);border-color:var(--green);color:#fff}
+.pill.solid:hover{background:var(--green-deep);border-color:var(--green-deep)}
+.pill.lg{height:40px;padding:0 30px;font-size:11.5px}
+.icon-card{width:38px;height:38px;display:grid;place-items:center;background:var(--surface);box-shadow:var(--shadow);color:var(--icon);border-radius:2px}
+.search{display:flex;align-items:center;background:#e9e9e9;height:38px;width:220px;padding:0 12px 0 18px;border-radius:2px;color:#fff;min-width:0}
+.search input{border:0;background:none;flex:1;min-width:0;font:inherit;font-size:11.5px;color:var(--ink);outline:none}
+.search input::placeholder{color:#fff}
+.search svg{color:#fff}
+.sec{font-size:11.5px;font-weight:700;letter-spacing:.26em;color:var(--green);text-transform:uppercase;margin:0 0 16px}
+.sub{font-size:11px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;margin:0 0 14px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:9px 16px;font-size:12.5px}
+.kv dt{color:#555}
+.kv dd{margin:0;color:var(--ink-strong);font-weight:600;min-width:0;overflow-wrap:anywhere}
+.more{display:inline-block;margin-top:16px;color:var(--muted);font-size:12px}
+.more:hover{color:var(--green-deep)}
+.rule{border:0;border-top:1px solid var(--line);margin:16px 0 0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-done{color:var(--green-deep);background:var(--green-tint)}
+.b-prog{color:var(--amber);background:var(--amber-tint)}
+.b-sent{color:var(--blue);background:var(--blue-tint)}
+.b-exp{color:var(--red);background:var(--red-tint)}
+.card{background:var(--surface);box-shadow:var(--shadow);border-radius:2px}
+
+/* ---------- Investors table ---------- */
+.toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.slots{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:#666;margin-left:10px}
+.slots b{color:var(--ink-strong)}
+.slots .bar{height:4px;width:180px;background:#e6e6e6;border-radius:4px;overflow:hidden}
+.slots .bar i{display:block;height:100%;background:var(--green)}
+.tool-right{margin-left:auto;display:flex;gap:14px;min-width:0}
+.tcols{display:grid;grid-template-columns:64px minmax(0,1.7fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr) 32px;gap:12px;align-items:center}
+.thead{padding:26px 32px 24px;color:var(--green);font-weight:600;font-size:13px}
+.trow{border-top:1px solid #f2f2f2}
+.rowhead{width:100%;text-align:left;padding:22px 32px;background:var(--row);font-size:12.5px;color:#444}
+.rowhead:hover{background:var(--row-hover)}
+.trow.open .rowhead{background:var(--surface)}
+.rowhead .nm{color:var(--ink-strong);font-weight:500;min-width:0}
+.rowhead .nm small{display:block;color:var(--muted);font-size:11px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowhead .chev{color:#b9c6c2;transition:transform .2s}
+.trow.open .chev{transform:rotate(180deg)}
+.rowhead .nm .m-only{display:none}
+.rowbody{display:none;padding:0 32px 30px;background:var(--surface)}
+.trow.open .rowbody{display:block}
+.tabs{display:flex;gap:44px;border-bottom:1px solid #e2e2e2;margin-bottom:34px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{padding:14px 2px 16px;font-size:12px;color:#555;white-space:nowrap;position:relative}
+.tabs button.on{color:var(--ink-strong)}
+.tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--green)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:36px 56px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 180px;gap:36px 48px;align-items:start}
+.block{margin-bottom:36px}
+.tile{border:1px solid #e6e6e6;background:#f9f9f9;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;text-align:center;padding:14px;border-radius:2px}
+.tile svg{width:34px;height:34px;color:#b8c3c6;stroke-width:1.1}
+.tile:hover{border-color:var(--green);color:var(--green-deep)}
+.tile .n{text-transform:none;letter-spacing:0;font-size:11px;color:#8a8a8a}
+.doclist{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:12.5px}
+.doclist li{display:flex;align-items:center;gap:10px;min-width:0}
+.doclist li svg{width:16px;height:16px;color:var(--green)}
+.doclist li span{min-width:0;overflow-wrap:anywhere}
+.doclist li em{margin-left:auto;font-style:normal;color:var(--muted);font-size:11px;white-space:nowrap}
+.doclist li.miss svg{color:var(--soft)}
+.doclist li.miss{color:var(--muted)}
+.timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:1px solid var(--line);display:grid;gap:18px}
+.timeline li{position:relative;font-size:12.5px}
+.timeline li::before{content:"";position:absolute;left:-23px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:2px solid var(--green)}
+.timeline li small{display:block;color:var(--muted);font-size:11px}
+.sigbox{border:1px dashed #d8d8d8;height:110px;display:grid;place-items:center;font-family:var(--script);font-size:38px;color:#1f3b63;background:#fcfcfc}
+.table-foot{display:flex;align-items:center;padding:26px 0;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--green)}
+.table-foot a:first-child{margin:0 auto}
+.table-foot a:hover{color:var(--green-deep)}
+
+/* ---------- Forms ---------- */
+.formcard{padding:34px 40px 40px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px}
+.f{display:flex;flex-direction:column;gap:7px;min-width:0}
+.f.full{grid-column:1/-1}
+.f label,.f .lbl{font-size:11.5px;color:#666}
+.f label i,.f .lbl i{color:var(--red);font-style:normal}
+.f input,.f select,.f textarea{font:inherit;font-size:13px;color:var(--ink-strong);border:1px solid #e3e3e3;background:var(--surface);height:42px;padding:0 14px;border-radius:2px;outline:none;width:100%;min-width:0}
+.f textarea{height:auto;min-height:84px;padding:10px 14px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-tint)}
+.f .hint{font-size:11px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;height:32px;padding:0 16px;border:1.5px solid #e0e0e0;border-radius:999px;font-size:11.5px;color:#555;background:var(--surface);cursor:pointer;user-select:none}
+.chip input{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.chip:has(input:checked){border-color:var(--green);color:var(--green-deep);background:var(--green-tint);font-weight:600}
+.chip:has(input:focus-visible){outline:2px solid var(--green);outline-offset:2px}
+.divider{border:0;border-top:1px solid var(--line);margin:34px 0}
+.form-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:34px}
+.form-actions .grow{flex:1}
+.toggle{position:relative;width:38px;height:22px;flex:none}
+.toggle input{opacity:0;width:100%;height:100%;margin:0;position:absolute;cursor:pointer;z-index:1}
+.toggle span{position:absolute;inset:0;background:#dcdcdc;border-radius:999px;transition:.2s}
+.toggle span::after{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.toggle input:checked+span{background:var(--green)}
+.toggle input:checked+span::after{transform:translateX(16px)}
+.toggle input:focus-visible+span{outline:2px solid var(--green);outline-offset:2px}
+.setrow{display:flex;align-items:center;gap:20px;padding:16px 0;border-top:1px solid #f2f2f2}
+.setrow:first-of-type{border-top:0}
+.setrow .t{flex:1;min-width:0}
+.setrow .t b{display:block;font-weight:600;color:var(--ink-strong);font-size:12.5px}
+.setrow .t small{color:var(--muted);font-size:11.5px}
+.setrow input[type=number],.setrow select{font:inherit;width:110px;height:38px;border:1px solid #e3e3e3;border-radius:2px;padding:0 12px;color:var(--ink-strong);background:var(--surface)}
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.aside{padding:28px}
+.big{font-size:34px;font-weight:600;color:var(--ink-strong);letter-spacing:-.01em}
+.big small{font-size:14px;color:var(--muted);font-weight:500}
+.mail{border:1px solid var(--line);padding:16px;font-size:12px;color:#555;border-radius:2px;background:#fcfcfc}
+.mail b{color:var(--ink-strong)}
+.linkbox{display:flex;align-items:center;gap:10px;border:1.5px dashed var(--green);background:var(--green-tint);padding:12px 14px;border-radius:2px;margin-top:22px}
+.linkbox code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--green-deep);flex:1;min-width:0;overflow-wrap:anywhere}
+.note{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:#666;background:#f9f9f9;border-left:3px solid var(--green);padding:12px 14px;margin-top:20px}
+.note svg{color:var(--green);width:18px;height:18px}
+
+/* ---------- Investor side ---------- */
+.steps{display:flex;flex-direction:column;counter-reset:s}
+.steps a{display:flex;align-items:center;gap:14px;padding:12px 28px;font-size:12.5px;color:#666;position:relative}
+.steps a .num{width:26px;height:26px;border-radius:50%;border:1.5px solid #d8d8d8;display:grid;place-items:center;font-size:11px;font-weight:600;color:#999;flex:none}
+.steps a.done .num{border-color:var(--green);background:var(--green);color:#fff}
+.steps a.done .num svg{width:14px;height:14px;stroke-width:2.2}
+.steps a.on{background:#f5f5f5;color:var(--ink-strong);font-weight:600}
+.steps a.on .num{border-color:var(--green);color:var(--green-deep)}
+.steps a.on::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:var(--green-deep)}
+.steps a small{display:block;font-weight:400;font-size:10.5px;color:var(--muted)}
+.mprog{display:none}
+.stephead{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.stephead h1{font-size:20px;font-weight:600;color:var(--ink-strong);margin:0;text-wrap:balance}
+.stephead p{margin:4px 0 0;color:#777;font-size:12.5px;max-width:62ch}
+.stephead .saved{margin-left:auto;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.stephead .saved svg{width:15px;height:15px;color:var(--green)}
+.uprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:16px 0;border-top:1px solid #f2f2f2}
+.uprow:first-of-type{border-top:0}
+.uprow .t b{display:block;font-weight:600;color:var(--ink-strong);font-size:12.5px}
+.uprow .t small{color:var(--muted);font-size:11.5px}
+.uprow .t .req{color:var(--red);font-size:10px;letter-spacing:.08em;margin-left:6px;font-weight:600}
+.uprow .file{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:var(--green-tint);padding:8px 12px;border-radius:2px;font-size:12px;color:var(--green-deep);min-width:0}
+.uprow .file span{min-width:0;overflow-wrap:anywhere;flex:1}
+.uprow .file svg{width:16px;height:16px}
+.uprow .file em{font-style:normal;color:#6aa889;font-size:11px;white-space:nowrap}
+.drop{border:1.5px dashed #d6d6d6;background:#fbfbfb;padding:26px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#888;font-size:12px;border-radius:2px;margin-bottom:28px}
+.drop svg{width:34px;height:34px;color:#b8c3c6;stroke-width:1.1}
+.drop b{color:var(--ink-strong);font-weight:600}
+.declare{display:flex;gap:14px;align-items:flex-start;padding:18px 0;border-top:1px solid #f2f2f2}
+.declare:first-of-type{border-top:0}
+.declare input{width:18px;height:18px;accent-color:var(--green-deep);margin-top:2px;flex:none}
+.declare b{display:block;color:var(--ink-strong);font-weight:600;font-size:12.5px;margin-bottom:3px}
+.declare p{margin:0;color:#666;font-size:12.5px;max-width:72ch}
+.padwrap{position:relative;border:1px solid #e3e3e3;background:#fcfcfc;border-radius:2px;margin-top:6px}
+.padwrap canvas{display:block;width:100%;height:190px;touch-action:none;cursor:crosshair}
+.padwrap .baseline{position:absolute;left:24px;right:24px;bottom:44px;border-top:1px solid #e0e0e0;pointer-events:none}
+.padwrap .ph{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:var(--soft);font-size:11px;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+.typed{font-family:var(--script);font-size:40px;color:#1f3b63;border:1px solid #e3e3e3;background:#fcfcfc;height:110px;display:grid;place-items:center;margin-top:16px;border-radius:2px;padding:0 12px;text-align:center;overflow:hidden}
+.otp{display:flex;gap:10px;justify-content:center}
+.otp input{width:46px;height:54px;text-align:center;font:inherit;font-size:20px;font-weight:600;color:var(--ink-strong);border:1px solid #dedede;border-radius:2px;background:var(--surface);outline:none;min-width:0}
+.otp input:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-tint)}
+.otp.sm{justify-content:flex-start}
+.otp.sm input{width:40px;height:44px;font-size:17px}
+
+/* verify page */
+.solo{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:48px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.solo .brand{padding:0 0 26px}
+.solo .card{width:100%;max-width:440px;padding:40px 36px 34px;text-align:center}
+.solo h1{font-size:20px;font-weight:600;color:var(--ink-strong);margin:0 0 8px}
+.solo p{margin:0;color:#777;font-size:12.5px}
+.solo .meta{margin-top:26px;display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:var(--muted);align-items:center}
+.solo .meta span{display:flex;align-items:center;gap:6px}
+.solo .meta svg{width:15px;height:15px}
+.solo .foot{margin-top:28px;font-size:11px;color:var(--muted);text-align:center;max-width:440px}
+.okmark{width:72px;height:72px;border-radius:50%;background:var(--green-tint);color:var(--green-deep);display:grid;place-items:center;margin:0 auto 20px}
+.okmark svg{width:34px;height:34px;stroke-width:2}
+.refno{display:inline-block;margin:20px 0 0;padding:8px 16px;background:#f6f6f6;font-weight:600;letter-spacing:.08em;color:var(--ink-strong);font-size:12px}
+.summary{text-align:left;margin-top:28px;border-top:1px solid var(--line);padding-top:24px}
+
+/* preview switcher */
+.switch{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80}
+.switch>button{height:38px;padding:0 18px;background:#232323;color:#fff;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.08em;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.switch>button svg{width:16px;height:16px}
+.switch .list{position:absolute;right:0;bottom:46px;background:var(--surface);box-shadow:0 8px 30px rgba(0,0,0,.15);width:230px;padding:8px 0;border-radius:4px}
+.switch .list b{display:block;font-size:10px;letter-spacing:.16em;color:var(--green);padding:10px 18px 6px}
+.switch .list a{display:block;padding:7px 18px;font-size:12px;color:#444}
+.switch .list a:hover,.switch .list a.on{background:#f5f5f5;color:var(--green-deep)}
+.toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#232323;color:#fff;padding:10px 18px;font-size:12px;border-radius:3px;z-index:90;max-width:calc(100% - 32px);text-align:center}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1080px){
+  .grid3{grid-template-columns:1fr 1fr}
+  .grid3 .tile{grid-column:1/-1}
+  .two-col{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .side{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .25s;padding-top:env(safe-area-inset-top,0px)}
+  .shell.drawer .side{transform:none;box-shadow:0 0 30px rgba(0,0,0,.12)}
+  .shell.drawer .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:35}
+  .menu-btn{display:grid;place-items:center;width:36px;height:36px}
+  .content{padding:20px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px))}
+  .top{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .tcols{grid-template-columns:40px minmax(0,1fr) auto 24px}
+  .tcols .c-cat,.tcols .c-exp{display:none}
+  .thead,.rowhead{padding-left:18px;padding-right:18px}
+  .rowbody{padding:0 18px 26px}
+  .rowhead .nm .m-only{display:block}
+  .tabs{gap:28px;margin-bottom:26px}
+  .mprog{display:block;background:var(--surface);padding:12px max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid #f1f1f1}
+  .mprog div{display:flex;justify-content:space-between;font-size:11px;color:#777;margin-bottom:8px}
+  .mprog div b{color:var(--green);letter-spacing:.12em;font-size:10.5px}
+  .mprog .bar{height:4px;background:#ececec;border-radius:4px;overflow:hidden}
+  .mprog .bar i{display:block;height:100%;background:var(--green)}
+}
+@media (max-width:640px){
+  .toolbar{gap:12px}
+  .toolbar .btn-card{flex:1;justify-content:center}
+  .slots{order:3;width:100%;margin-left:0}
+  .slots .bar{width:100%}
+  .tool-right{margin-left:0;width:100%}
+  .search{flex:1;width:auto}
+  .grid2,.grid3,.fgrid{grid-template-columns:1fr}
+  .grid3 .tile{grid-column:auto}
+  .formcard{padding:24px 18px 28px}
+  .aside{padding:22px 18px}
+  .kv{grid-template-columns:120px 1fr}
+  .tcols .c-status .badge{font-size:10.5px;padding:3px 8px}
+  .rowhead{padding-top:16px;padding-bottom:16px}
+  .thead{padding-top:18px;padding-bottom:16px}
+  .table-foot{padding:20px 4px}
+  .form-actions .pill{flex:1}
+  .form-actions .grow{display:none}
+  .stephead .saved{margin-left:0}
+  .otp{gap:7px}
+  .otp input{width:42px;height:50px}
+  .solo{padding-top:32px}
+  .solo .card{padding:30px 20px 26px}
+  .setrow{flex-wrap:wrap}
+  .uprow{grid-template-columns:1fr}
+  .uprow .pill{justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20a.6.6 0 0 1-.6.6H15v-6H9v6H4.1a.6.6 0 0 1-.6-.6z"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c0-3.5 2.8-5.8 6.2-5.8s6.2 2.3 6.2 5.8M15.5 4.7a3.4 3.4 0 0 1 0 6.6M17.6 14.5c2.2.6 3.6 2.6 3.6 5.5"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6.6a.6.6 0 0 0-.6.6v16.8a.6.6 0 0 0 .6.6h10.8a.6.6 0 0 0 .6-.6V7zM14 3v4h4M9 12.5h6M9 16h4.5"/></symbol>
+  <symbol id="pdf" viewBox="0 0 24 24"><path d="M14 3H6.6a.6.6 0 0 0-.6.6v16.8a.6.6 0 0 0 .6.6h10.8a.6.6 0 0 0 .6-.6V7zM14 3v4h4"/><path d="M8.5 16.5v-4h1.3a1.2 1.2 0 0 1 0 2.4H8.5M12.3 16.5v-4h.9a1.6 1.6 0 0 1 1.6 1.6v.8a1.6 1.6 0 0 1-1.6 1.6zM16.3 16.5v-4h1.6M16.3 14.4h1.3" stroke-width="1.1"/></symbol>
+  <symbol id="stack" viewBox="0 0 24 24"><path d="M8 7V4.6c0-.3.3-.6.6-.6H17l3 3v10.4a.6.6 0 0 1-.6.6H17"/><path d="M13 7H4.6a.6.6 0 0 0-.6.6v11.8c0 .3.3.6.6.6h11.8a.6.6 0 0 0 .6-.6V11zM7 13h6M7 16h4"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M2.8 12h2.6M18.6 12h2.6M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3.2 19.5 6v5.6c0 4.4-3.2 7.9-7.5 9.2-4.3-1.3-7.5-4.8-7.5-9.2V6z"/><path d="m9 12 2.1 2.1L15.2 10"/></symbol>
+  <symbol id="filter" viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="14" cy="7" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="16" cy="17" r="1.8"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2M4 15v4.4c0 .3.3.6.6.6h14.8a.6.6 0 0 0 .6-.6V15"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4.5V15M7.8 10.8 12 15l4.2-4.2M4 15v4.4c0 .3.3.6.6.6h14.8a.6.6 0 0 0 .6-.6V15"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx=".6"/><path d="m3.6 6.3 8.4 6.7 8.4-6.7"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="m4 20 1.1-4.6L15.8 4.7a1.6 1.6 0 0 1 2.3 0l1.2 1.2a1.6 1.6 0 0 1 0 2.3L8.6 18.9zM14 6.5l3.5 3.5"/></symbol>
+  <symbol id="bank" viewBox="0 0 24 24"><path d="M3.5 9 12 4.5 20.5 9M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3.5 20h17"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx=".6"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="logout" viewBox="0 0 24 24"><path d="M14.5 4h4.4c.3 0 .6.3.6.6v14.8a.6.6 0 0 1-.6.6h-4.4M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx=".6"/><path d="M15.5 8.5V4.6a.6.6 0 0 0-.6-.6H4.6a.6.6 0 0 0-.6.6v10.3c0 .3.3.6.6.6h3.9"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx=".6"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M20.5 3.5 10 14M20.5 3.5l-6.6 17-3.9-6.5-6.5-3.9z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx=".5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx=".5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx=".5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx=".5"/></symbol>
+  <symbol id="logo" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="14" fill="#33c47a" stroke="none"/><path d="M18 46V22l14 14 14-14v24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 16h36" stroke="#a8ecc8" stroke-width="3" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ================= ADMIN CMS ================= -->
+<div class="shell" id="admin" hidden>
+  <aside class="side" aria-label="Main menu">
+    <div class="brand"><svg><use href="#logo"/></svg><b>NANMA MALL</b><small>THODUPUZHA LLP</small></div>
+    <nav class="nav">
+      <a href="#investors" data-nav="investors"><svg class="i"><use href="#home"/></svg>Overview</a>
+      <a href="#investors" data-nav="investors" class="on"><svg class="i"><use href="#users"/></svg>Investors</a>
+      <a href="#create-link" data-nav="create-link"><svg class="i"><use href="#link"/></svg>Invite Links</a>
+      <a href="#investors"><svg class="i"><use href="#stack"/></svg>Documents</a>
+      <a href="#investors"><svg class="i"><use href="#chart"/></svg>Reports</a>
+      <a href="#app-settings" data-nav="app-settings"><svg class="i"><use href="#gear"/></svg>Settings</a>
+      <a href="#app-settings"><svg class="i"><use href="#shield"/></svg>Access Control</a>
+    </nav>
+    <div class="side-foot">Signed in as <b style="color:#555">LLP Admin</b><br><a href="#investors" style="display:inline-flex;gap:8px;align-items:center;margin-top:10px;color:var(--icon)"><svg class="i" style="width:16px;height:16px"><use href="#logout"/></svg>Sign out</a></div>
+  </aside>
+  <div class="scrim" data-close></div>
+  <div class="main">
+    <header class="top">
+      <button class="menu-btn" data-open aria-label="Open menu"><svg class="i"><use href="#menu"/></svg></button>
+      <div class="crumb"><svg class="i" id="crumbIcon"><use href="#users"/></svg><span id="crumbText">Investors</span></div>
+      <div class="right"><div class="avatar">NM</div><span class="caret"></span></div>
+    </header>
+
+    <!-- Investors list -->
+    <section class="content" data-view="investors">
+      <div class="toolbar">
+        <a class="btn-card" href="#create-link"><svg class="i" style="width:16px;height:16px"><use href="#plus"/></svg>Create invite link</a>
+        <div class="slots"><span><b class="tnum">23</b> of <b class="tnum">50</b> investor slots used</span><div class="bar"><i style="width:46%"></i></div></div>
+        <div class="tool-right">
+          <button class="icon-card" aria-label="Filter"><svg class="i"><use href="#filter"/></svg></button>
+          <label class="search"><input id="q" placeholder="Search investor" aria-label="Search investor"><svg class="i"><use href="#search"/></svg></label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="thead tcols"><span>No.</span><span>Investor</span><span class="c-cat">Category</span><span class="c-status">Status</span><span class="c-exp">Link expires</span><span></span></div>
+        <div id="rows"></div>
+      </div>
+      <div class="table-foot"><a href="#investors">SHOW MORE</a><a href="#investors">SHOW ALL</a></div>
+    </section>
+
+    <!-- Create link -->
+    <section class="content" data-view="create-link" hidden>
+      <div class="two-col">
+        <form class="card formcard" id="linkForm">
+          <div class="tabs" style="margin-bottom:28px" data-tabs>
+            <button type="button" class="on" data-t="single">Single investor</button>
+            <button type="button" data-t="bulk">Bulk invite</button>
+          </div>
+          <div data-pane="single">
+            <h2 class="sec">Investor</h2>
+            <div class="fgrid">
+              <div class="f"><label for="ci-name">Investor or entity name <i>*</i></label><input id="ci-name" value="Mariam Jacob"></div>
+              <div class="f"><label for="ci-email">Email address <i>*</i></label><input id="ci-email" type="email" value="mariam.jacob@example.com"><span class="hint">The OTP and the link go to this address.</span></div>
+              <div class="f"><label for="ci-mob">Mobile number</label><input id="ci-mob" value="+91 94470 12345"></div>
+              <div class="f"><label for="ci-cat">Investor category</label><select id="ci-cat"><option>Let investor choose</option><option>Individual – Resident</option><option>NRI / OCI</option><option>Company</option><option>Partnership Firm</option><option>LLP</option><option>HUF</option><option>Trust / Society / Other Body</option></select></div>
+            </div>
+          </div>
+          <div data-pane="bulk" hidden>
+            <h2 class="sec">Investors</h2>
+            <div class="f full"><label for="ci-bulk">One investor per line: name, email</label><textarea id="ci-bulk" rows="6">Rahul Menon, rahul.menon@example.com
+Shiny Thomas, shiny.t@example.com
+Kerala Spices Exports Pvt Ltd, accounts@example.com</textarea><span class="hint">Each line gets its own single-use link. 3 investors will use 3 of the 27 remaining slots.</span></div>
+          </div>
+          <hr class="divider">
+          <h2 class="sec">Link validity</h2>
+          <div class="chips" role="radiogroup" aria-label="Link validity">
+            <label class="chip"><input type="radio" name="val">3 days</label>
+            <label class="chip"><input type="radio" name="val" checked>7 days</label>
+            <label class="chip"><input type="radio" name="val">15 days</label>
+            <label class="chip"><input type="radio" name="val">30 days</label>
+            <label class="chip"><input type="radio" name="val">Custom date</label>
+          </div>
+          <div class="fgrid" style="margin-top:20px">
+            <div class="f"><label for="ci-exp">Expires on</label><input id="ci-exp" type="date" value="2026-12-06"></div>
+            <div class="f"><label for="ci-time">At</label><input id="ci-time" type="time" value="23:59"></div>
+          </div>
+          <div class="note"><svg class="i"><use href="#lock"/></svg><span>This link works for one investor only. It is locked to the email above, and every visit needs a fresh email OTP. Once the form is submitted, the link closes.</span></div>
+          <div class="form-actions">
+            <button class="pill solid lg" type="submit"><svg class="i"><use href="#send"/></svg>Create &amp; send link</button>
+            <a class="pill lg" href="#investors">Cancel</a>
+          </div>
+          <div class="linkbox" id="linkOut" hidden><code>https://kyc.nanmamall.in/i/8F3K-29QD-W7XA</code><button type="button" class="pill green" id="copyLink"><svg class="i"><use href="#copy"/></svg>Copy</button></div>
+        </form>
+        <aside class="card aside">
+          <h2 class="sec">Investor slots</h2>
+          <div class="big tnum">27 <small>of 50 left</small></div>
+          <div class="slots" style="margin:12px 0 0"><div class="bar" style="width:100%"><i style="width:46%"></i></div><span>Change the total in <a href="#app-settings" style="color:var(--green-deep);font-weight:600">Settings</a></span></div>
+          <hr class="divider" style="margin:26px 0">
+          <h2 class="sec">Email preview</h2>
+          <div class="mail">
+            <div style="color:var(--muted);font-size:11px">Subject</div>
+            <b>Complete your investor KYC for Nanma Mall Thodupuzha LLP</b>
+            <p style="margin:12px 0 0">Dear Mariam Jacob,<br>You have been invited to submit your KYC documents as a proposed investor partner. Open your private link below and verify with the code we send to this email.</p>
+            <p style="margin:12px 0 0;color:var(--green-deep);font-weight:600">Open my KYC form</p>
+            <p style="margin:12px 0 0;font-size:11px;color:var(--muted)">This link expires on 6 Dec 2026 at 11:59 PM and works only for you.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="content" data-view="app-settings" hidden>
+      <div class="two-col">
+        <div style="display:grid;gap:24px;min-width:0">
+          <div class="card formcard">
+            <h2 class="sec">Investor links</h2>
+            <div class="setrow"><div class="t"><b>Maximum investors</b><small>Total single-use links the LLP can issue. 23 used so far.</small></div><input type="number" id="s-max" value="50" aria-label="Maximum investors"></div>
+            <div class="setrow"><div class="t"><b>Default link validity</b><small>Used when you create a link. You can change it per link.</small></div><select id="s-valid" aria-label="Default link validity"><option>3 days</option><option selected>7 days</option><option>15 days</option><option>30 days</option></select></div>
+            <div class="setrow"><div class="t"><b>Remind investor before expiry</b><small>Sends one email 48 hours before the link closes.</small></div><label class="toggle"><input type="checkbox" id="s-remind" checked aria-label="Remind before expiry"><span></span></label></div>
+          </div>
+          <div class="card formcard">
+            <h2 class="sec">Email OTP</h2>
+            <div class="setrow"><div class="t"><b>Code expires after</b><small>Minutes before a code stops working.</small></div><select id="s-otp" aria-label="Code expiry"><option>5 minutes</option><option selected>10 minutes</option><option>15 minutes</option></select></div>
+            <div class="setrow"><div class="t"><b>Wrong attempts allowed</b><small>After this, the link locks until an admin unlocks it.</small></div><input type="number" id="s-att" value="5" aria-label="Wrong attempts allowed"></div>
+          </div>
+          <div class="card formcard">
+            <h2 class="sec">Signature</h2>
+            <div class="setrow"><div class="t"><b>Drawn e-signature</b><small>Investor signs with a finger, stylus or mouse.</small></div><label class="toggle"><input type="checkbox" id="s-draw" checked aria-label="Drawn e-signature"><span></span></label></div>
+            <div class="setrow"><div class="t"><b>Typed name with OTP</b><small>Investor types their full name and confirms with a fresh email code.</small></div><label class="toggle"><input type="checkbox" id="s-type" checked aria-label="Typed name with OTP"><span></span></label></div>
+          </div>
+          <div class="card formcard">
+            <h2 class="sec">Notifications</h2>
+            <div class="setrow"><div class="t"><b>Email me when an investor submits</b><small>Includes the KYC PDF and the merged documents PDF.</small></div><label class="toggle"><input type="checkbox" id="s-n1" checked aria-label="Email on submission"><span></span></label></div>
+            <div class="setrow"><div class="t"><b>Send the investor a copy</b><small>Investor gets their filled KYC PDF by email as well as on screen.</small></div><label class="toggle"><input type="checkbox" id="s-n2" checked aria-label="Send investor a copy"><span></span></label></div>
+          </div>
+        </div>
+        <aside class="card aside">
+          <h2 class="sec">Organisation</h2>
+          <div class="f" style="margin-bottom:16px"><label for="s-org">Name on forms and PDFs</label><input id="s-org" value="Nanma Mall Thodupuzha LLP"></div>
+          <div class="f" style="margin-bottom:16px"><label for="s-place">Place</label><input id="s-place" value="Thodupuzha, Idukki, Kerala"></div>
+          <div class="lbl" style="font-size:11.5px;color:#666;margin-bottom:7px">Logo</div>
+          <button class="tile" type="button" style="width:100%"><svg class="i"><use href="#upload"/></svg>Replace logo</button>
+          <div class="form-actions"><button class="pill solid lg" type="button" data-toast="Settings saved">Save settings</button></div>
+        </aside>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ================= INVESTOR: VERIFY ================= -->
+<div class="solo" id="verify" hidden>
+  <div class="brand"><svg><use href="#logo"/></svg><b>NANMA MALL</b><small>THODUPUZHA LLP</small></div>
+  <div class="card">
+    <div class="sec" style="margin-bottom:12px">Investor KYC</div>
+    <h1>Verify your email</h1>
+    <p>We sent a 6-digit code to <b style="color:#333">ma•••••@example.com</b></p>
+    <div class="otp" style="margin:28px 0 24px" data-otp>
+      <input inputmode="numeric" maxlength="1" aria-label="Digit 1" value="4"><input inputmode="numeric" maxlength="1" aria-label="Digit 2" value="8"><input inputmode="numeric" maxlength="1" aria-label="Digit 3" value="2"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+    </div>
+    <a class="pill solid lg" style="width:100%" href="#step-1">Verify &amp; continue</a>
+    <p style="margin-top:18px;font-size:12px">Didn't get it? <button style="color:var(--green-deep);font-weight:600" data-toast="A new code is on its way">Resend code</button> <span style="color:var(--muted)" class="tnum">in 0:42</span></p>
+    <div class="meta">
+      <span><svg class="i"><use href="#clock"/></svg>Link valid until 6 Dec 2026, 11:59 PM</span>
+      <span><svg class="i"><use href="#lock"/></svg>This link works only for Mariam Jacob</span>
+    </div>
+  </div>
+  <p class="foot">Your information is used only for investor admission and KYC checks by Nanma Mall Thodupuzha LLP.</p>
+</div>
+
+<!-- ================= INVESTOR: FORM ================= -->
+<div class="shell" id="form" hidden>
+  <aside class="side" aria-label="Form steps">
+    <div class="brand"><svg><use href="#logo"/></svg><b>NANMA MALL</b><small>INVESTOR KYC</small></div>
+    <nav class="steps" id="stepNav"></nav>
+    <div class="side-foot"><svg class="i" style="width:15px;height:15px;color:var(--green);vertical-align:-3px"><use href="#lock"/></svg> Your progress saves as you go. Link valid until 6 Dec 2026.</div>
+  </aside>
+  <div class="scrim" data-close></div>
+  <div class="main">
+    <header class="top">
+      <button class="menu-btn" data-open aria-label="Show steps"><svg class="i"><use href="#menu"/></svg></button>
+      <div class="crumb"><svg class="i"><use href="#file"/></svg><span>Investor Partner Admission</span></div>
+      <div class="right"><div class="avatar">MJ</div></div>
+    </header>
+    <div class="mprog" id="mprog"><div><b id="mpStep">STEP 1 OF 5</b><span id="mpName">Investor details</span></div><div class="bar"><i id="mpBar" style="width:20%"></i></div></div>
+
+    <!-- Step 1 -->
+    <section class="content" data-view="step-1" hidden>
+      <div class="stephead"><div><h1>Investor details</h1><p>Fill these in exactly as they appear on your PAN and bank records.</p></div><span class="saved"><svg class="i"><use href="#check"/></svg>Saved 1 min ago</span></div>
+      <div class="card formcard">
+        <h2 class="sec">Investor information</h2>
+        <div class="fgrid">
+          <div class="f full"><label for="i-name">Name of investor or entity <i>*</i></label><input id="i-name" value="Mariam Jacob"></div>
+          <div class="f full"><span class="lbl">Investor category <i>*</i></span>
+            <div class="chips">
+              <label class="chip"><input type="radio" name="cat" checked>Individual – Resident</label>
+              <label class="chip"><input type="radio" name="cat">NRI / OCI</label>
+              <label class="chip"><input type="radio" name="cat">Company</label>
+              <label class="chip"><input type="radio" name="cat">Partnership Firm</label>
+              <label class="chip"><input type="radio" name="cat">LLP</label>
+              <label class="chip"><input type="radio" name="cat">HUF</label>
+              <label class="chip"><input type="radio" name="cat">Trust / Society / Other</label>
+            </div></div>
+          <div class="f"><label for="i-pan">PAN <i>*</i></label><input id="i-pan" value="ABKPJ4821M" style="text-transform:uppercase;letter-spacing:.08em"></div>
+          <div class="f"><label for="i-dob">Date of birth / incorporation <i>*</i></label><input id="i-dob" type="date" value="1984-03-14"></div>
+          <div class="f"><label for="i-email">Email address</label><input id="i-email" value="mariam.jacob@example.com" readonly style="background:#f9f9f9;color:#777"><span class="hint">Verified with OTP. Contact the LLP to change it.</span></div>
+          <div class="f"><label for="i-mob">Mobile number <i>*</i></label><input id="i-mob" value="+91 94470 12345"></div>
+          <div class="f full"><label for="i-addr">Address for service <i>*</i></label><textarea id="i-addr" rows="2">Kizhakkel House, Mangattukavala, Thodupuzha, Idukki, Kerala 685585</textarea></div>
+          <div class="f full"><span class="lbl">Residential status <i>*</i></span>
+            <div class="chips">
+              <label class="chip"><input type="radio" name="res" checked>Resident</label>
+              <label class="chip"><input type="radio" name="res">NRI</label>
+              <label class="chip"><input type="radio" name="res">OCI</label>
+              <label class="chip"><input type="radio" name="res">Not applicable – Entity</label>
+            </div></div>
+        </div>
+        <hr class="divider">
+        <h2 class="sec">Contribution</h2>
+        <div class="fgrid">
+          <div class="f"><label for="i-amt">Proposed contribution (₹) <i>*</i></label><input id="i-amt" value="25,00,000" class="tnum"></div>
+          <div class="f"><label for="i-piu">Proposed PIUs (nos) <i>*</i></label><input id="i-piu" value="2" class="tnum"></div>
+          <div class="f full"><span class="lbl">Source of funds <i>*</i> <span style="color:var(--muted)">(choose all that apply)</span></span>
+            <div class="chips">
+              <label class="chip"><input type="checkbox" checked>Salary / savings</label>
+              <label class="chip"><input type="checkbox" checked>Business income</label>
+              <label class="chip"><input type="checkbox">Sale of property</label>
+              <label class="chip"><input type="checkbox">Investments</label>
+              <label class="chip"><input type="checkbox">Inheritance</label>
+              <label class="chip"><input type="checkbox">Gift</label>
+              <label class="chip"><input type="checkbox">Loan</label>
+              <label class="chip"><input type="checkbox">Other</label>
+            </div></div>
+        </div>
+        <hr class="divider">
+        <h2 class="sec">Nominee</h2>
+        <div class="fgrid">
+          <div class="f"><label for="i-nom">Nominee name</label><input id="i-nom" value="Joel Jacob"></div>
+          <div class="f"><label for="i-rel">Relationship</label><select id="i-rel"><option>Spouse</option><option selected>Son</option><option>Daughter</option><option>Parent</option><option>Sibling</option><option>Other</option></select></div>
+        </div>
+        <div class="form-actions"><span class="grow"></span><a class="pill lg" href="#verify">Back</a><a class="pill solid lg" href="#step-2">Save &amp; continue</a></div>
+      </div>
+    </section>
+
+    <!-- Step 2 -->
+    <section class="content" data-view="step-2" hidden>
+      <div class="stephead"><div><h1>Documents</h1><p>Upload a clear photo or PDF of each document. We combine everything into one PDF for the LLP's records.</p></div><span class="saved"><svg class="i"><use href="#check"/></svg>5 of 9 uploaded</span></div>
+      <div class="card formcard">
+        <label class="drop" for="dropIn"><svg class="i"><use href="#upload"/></svg><b>Drop files here or tap to choose</b><span>PDF, JPG or PNG, up to 10 MB each</span><input id="dropIn" type="file" multiple hidden></label>
+        <h2 class="sec">Required from every investor</h2>
+        <div id="upCommon"></div>
+        <hr class="divider">
+        <h2 class="sec">Individual – resident in India</h2>
+        <div id="upCat"></div>
+        <div class="form-actions"><span class="grow"></span><a class="pill lg" href="#step-1">Back</a><a class="pill solid lg" href="#step-3">Save &amp; continue</a></div>
+      </div>
+    </section>
+
+    <!-- Step 3 -->
+    <section class="content" data-view="step-3" hidden>
+      <div class="stephead"><div><h1>Bank accounts</h1><p>The account you will send your contribution from, and the account where you will receive your profit share.</p></div><span class="saved"><svg class="i"><use href="#check"/></svg>Saved just now</span></div>
+      <div class="card formcard">
+        <h2 class="sec">5.1 Remitting account</h2>
+        <div class="fgrid">
+          <div class="f full"><span class="lbl">Type of account <i>*</i></span><div class="chips">
+            <label class="chip"><input type="radio" name="t1" checked>Resident savings / current</label><label class="chip"><input type="radio" name="t1">NRO</label><label class="chip"><input type="radio" name="t1">NRE</label><label class="chip"><input type="radio" name="t1">FCNR (B)</label><label class="chip"><input type="radio" name="t1">Overseas bank</label><label class="chip"><input type="radio" name="t1">Other</label></div></div>
+          <div class="f"><label for="b1-holder">Account holder name(s) <i>*</i></label><input id="b1-holder" value="Mariam Jacob"></div>
+          <div class="f"><span class="lbl">Sole or joint <i>*</i></span><div class="chips"><label class="chip"><input type="radio" name="sj1" checked>Sole</label><label class="chip"><input type="radio" name="sj1">Joint</label></div></div>
+          <div class="f"><label for="b1-bank">Bank name and branch <i>*</i></label><input id="b1-bank" value="Federal Bank, Thodupuzha"></div>
+          <div class="f"><label for="b1-country">Country of bank</label><input id="b1-country" value="India"></div>
+          <div class="f"><label for="b1-acc">Account no. <i>*</i></label><input id="b1-acc" value="1234 0100 0567 89" class="tnum"></div>
+          <div class="f"><label for="b1-ifsc">IFSC / SWIFT / BIC / IBAN <i>*</i></label><input id="b1-ifsc" value="FDRL0001234"></div>
+          <div class="f"><label for="b1-cur">Currency</label><input id="b1-cur" value="INR"></div>
+          <div class="f"><label for="b1-amt">Amount to be transferred (₹)</label><input id="b1-amt" value="25,00,000" class="tnum"></div>
+          <div class="f full"><span class="lbl">Mode of transfer <i>*</i></span><div class="chips"><label class="chip"><input type="radio" name="m1" checked>NEFT / RTGS</label><label class="chip"><input type="radio" name="m1">Cheque</label><label class="chip"><input type="radio" name="m1">SWIFT / wire</label><label class="chip"><input type="radio" name="m1">Other</label></div></div>
+          <div class="f full"><span class="lbl">Proof of account (statement) <i>*</i></span>
+            <div class="uprow" style="padding:0"><div class="file"><svg class="i"><use href="#pdf"/></svg><span>Federal-Bank-statement-Oct-2026.pdf</span><em>1.2 MB</em></div></div></div>
+        </div>
+        <hr class="divider">
+        <h2 class="sec">5.2 Receiving account</h2>
+        <label class="chip" style="margin-bottom:20px"><input type="checkbox" id="same">Same as remitting account</label>
+        <div class="fgrid">
+          <div class="f full"><span class="lbl">Type of account <i>*</i></span><div class="chips"><label class="chip"><input type="radio" name="t2" checked>Resident</label><label class="chip"><input type="radio" name="t2">NRO</label></div></div>
+          <div class="f"><label for="b2-holder">Account holder name(s) <i>*</i></label><input id="b2-holder" value="Mariam Jacob"></div>
+          <div class="f"><span class="lbl">Sole or joint <i>*</i></span><div class="chips"><label class="chip"><input type="radio" name="sj2">Sole</label><label class="chip"><input type="radio" name="sj2" checked>Joint</label></div></div>
+          <div class="f"><label for="b2-bank">Bank name and branch <i>*</i></label><input id="b2-bank" value="South Indian Bank, Thodupuzha"></div>
+          <div class="f"><label for="b2-ifsc">IFSC <i>*</i></label><input id="b2-ifsc" value="SIBL0000123"></div>
+          <div class="f full"><span class="lbl">Proof of account (statement) <i>*</i></span><button class="pill green" type="button" style="align-self:flex-start"><svg class="i"><use href="#upload"/></svg>Upload</button></div>
+        </div>
+        <div class="form-actions"><span class="grow"></span><a class="pill lg" href="#step-2">Back</a><a class="pill solid lg" href="#step-4">Save &amp; continue</a></div>
+      </div>
+    </section>
+
+    <!-- Step 4 -->
+    <section class="content" data-view="step-4" hidden>
+      <div class="stephead"><div><h1>Declarations</h1><p>Read each declaration and tick to confirm.</p></div></div>
+      <div class="card formcard">
+        <h2 class="sec">Declarations and consent</h2>
+        <label class="declare"><input type="checkbox" checked><span><b>Source of funds</b><p>I/We declare that the contribution is from lawful sources and that the supporting information provided is true and complete.</p></span></label>
+        <label class="declare"><input type="checkbox" checked><span><b>Residential status</b><p>I/We declare that the residential status selected in this application is correct and agree to provide supporting evidence and notify the LLP of any change.</p></span></label>
+        <label class="declare"><input type="checkbox"><span><b>Personal data consent</b><p>I/We consent to the LLP collecting and processing the personal information and documents submitted for investor admission, KYC verification, statutory, banking, audit and compliance purposes, and retaining them in accordance with applicable law and the LLP's record-retention requirements.</p></span></label>
+        <label class="declare"><input type="checkbox"><span><b>Accuracy</b><p>I/We confirm that the information and documents provided are true, complete and accurate to the best of my/our knowledge.</p></span></label>
+        <hr class="divider">
+        <h2 class="sec">Signatory</h2>
+        <div class="fgrid">
+          <div class="f"><label for="d-place">Place <i>*</i></label><input id="d-place" value="Thodupuzha"></div>
+          <div class="f"><label for="d-date">Date</label><input id="d-date" value="29 Nov 2026" readonly style="background:#f9f9f9;color:#777"></div>
+          <div class="f"><label for="d-name">Name of investor / authorised signatory <i>*</i></label><input id="d-name" value="Mariam Jacob"></div>
+          <div class="f"><label for="d-cap">Capacity / designation</label><input id="d-cap" value="Self"></div>
+        </div>
+        <div class="form-actions"><span class="grow"></span><a class="pill lg" href="#step-3">Back</a><a class="pill solid lg" href="#step-5">Continue to sign</a></div>
+      </div>
+    </section>
+
+    <!-- Step 5 -->
+    <section class="content" data-view="step-5" hidden>
+      <div class="stephead"><div><h1>Sign &amp; submit</h1><p>Choose how you want to sign. Either way, your signature is placed on the KYC PDF.</p></div></div>
+      <div class="card formcard">
+        <div class="tabs" data-tabs>
+          <button type="button" class="on" data-t="draw">Draw signature</button>
+          <button type="button" data-t="type">Type name + OTP</button>
+        </div>
+        <div data-pane="draw">
+          <h2 class="sec">Draw your signature</h2>
+          <div class="padwrap"><canvas id="pad" aria-label="Signature pad"></canvas><div class="baseline"></div><div class="ph" id="padPh">Sign above the line</div></div>
+          <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap"><button class="pill" type="button" id="padClear">Clear</button><span style="font-size:11.5px;color:var(--muted);align-self:center">Use your finger on a phone, or a mouse on a computer.</span></div>
+        </div>
+        <div data-pane="type" hidden>
+          <h2 class="sec">Type your full name</h2>
+          <div class="f"><label for="s-name">Full name as on PAN</label><input id="s-name" value="Mariam Jacob"></div>
+          <div class="typed" id="typedOut">Mariam Jacob</div>
+          <div style="margin-top:24px">
+            <div class="lbl" style="font-size:11.5px;color:#666;margin-bottom:10px">Confirm with the code we just sent to ma•••••@example.com</div>
+            <div class="otp sm" data-otp><input inputmode="numeric" maxlength="1" aria-label="Digit 1"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6"></div>
+            <button style="margin-top:12px;color:var(--green-deep);font-weight:600;font-size:12px" data-toast="A new code is on its way">Resend code</button>
+          </div>
+        </div>
+        <div class="note"><svg class="i"><use href="#shield"/></svg><span>By submitting, you sign this application electronically. We record the date, time and your verified email with the signature. You cannot edit the form after you submit.</span></div>
+        <div class="form-actions"><span class="grow"></span><a class="pill lg" href="#step-4">Back</a><a class="pill solid lg" href="#submitted"><svg class="i"><use href="#send"/></svg>Submit application</a></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ================= INVESTOR: DONE ================= -->
+<div class="solo" id="submitted" hidden>
+  <div class="brand"><svg><use href="#logo"/></svg><b>NANMA MALL</b><small>THODUPUZHA LLP</small></div>
+  <div class="card" style="max-width:520px">
+    <div class="okmark"><svg class="i"><use href="#check"/></svg></div>
+    <h1>Application submitted</h1>
+    <p>Thank you, Mariam. The LLP will review your documents and contact you by email.</p>
+    <div class="refno tnum">REF NMT-KYC-2026-0147</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px">
+      <button class="pill solid lg" data-toast="In the live app this downloads your signed KYC PDF"><svg class="i"><use href="#download"/></svg>Download PDF</button>
+    </div>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:12px">A copy has also been sent to ma•••••@example.com</p>
+    <div class="summary">
+      <h2 class="sec">Summary</h2>
+      <dl class="kv">
+        <dt>Category</dt><dd>Individual – Resident</dd>
+        <dt>Contribution</dt><dd class="tnum">₹25,00,000 · 2 PIUs</dd>
+        <dt>Documents</dt><dd>9 files</dd>
+        <dt>Signed</dt><dd>Drawn signature</dd>
+        <dt>Submitted</dt><dd class="tnum">29 Nov 2026, 9:42 AM</dd>
+      </dl>
+    </div>
+  </div>
+  <p class="foot">This link is now closed. Keep the PDF for your records.</p>
+</div>
+
+<!-- Preview switcher (design preview only) -->
+<div class="switch">
+  <div class="list" id="swList" hidden>
+    <b>ADMIN CMS</b>
+    <a href="#investors">Investors</a><a href="#create-link">Create invite link</a><a href="#app-settings">Settings</a>
+    <b>INVESTOR</b>
+    <a href="#verify">1. Email OTP</a><a href="#step-1">2. Investor details</a><a href="#step-2">3. Documents</a><a href="#step-3">4. Bank accounts</a><a href="#step-4">5. Declarations</a><a href="#step-5">6. Sign &amp; submit</a><a href="#submitted">7. Submitted</a>
+  </div>
+  <button id="swBtn" type="button"><svg class="i"><use href="#grid"/></svg>SCREENS</button>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ic=(id,cls='')=>`<svg class="i ${cls}"><use href="#${id}"/></svg>`;
+
+/* ---------- Investor rows (example data) ---------- */
+const people=[
+ {n:'Joseph Mathew',e:'joseph.m@example.com',cat:'Individual – Resident',st:'done',exp:'2 Dec 2026',pan:'AQWPM5521K',dob:'02 Aug 1971',mob:'+91 94471 22018',amt:'₹50,00,000',piu:'4',src:'Business income',res:'Resident',files:9,size:'4.8 MB',sig:'Drawn signature',sub:'27 Nov 2026, 4:18 PM'},
+ {n:'Fathima Rasheed',e:'fathima.r@example.com',cat:'NRI / OCI',st:'done',exp:'5 Dec 2026',pan:'BHTPR7730D',dob:'19 Jan 1986',mob:'+971 50 412 7781',amt:'₹1,00,00,000',piu:'8',src:'Salary / savings, Investments',res:'NRI',files:14,size:'6.2 MB',sig:'Typed name + OTP',sub:'28 Nov 2026, 11:05 AM'},
+ {n:'Kurian Exports Pvt Ltd',e:'accounts@example.com',cat:'Company',st:'prog',exp:'4 Dec 2026',prog:'Step 3 of 5 · Bank accounts',files:7},
+ {n:'Anitha Varghese',e:'anitha.v@example.com',cat:'Individual – Resident',st:'sent',exp:'6 Dec 2026'},
+ {n:'Sreekumar Nair (HUF)',e:'sk.nair@example.com',cat:'HUF',st:'exp',exp:'25 Nov 2026'},
+ {n:'Al Ameen Traders',e:'alameen@example.com',cat:'Partnership Firm',st:'prog',exp:'8 Dec 2026',prog:'Step 2 of 5 · Documents',files:3},
+];
+const stMap={done:['b-done','Submitted'],prog:['b-prog','In progress'],sent:['b-sent','Link sent'],exp:['b-exp','Expired']};
+const docsNRI=['PAN','Recent photograph','Specimen signature','Passport','Visa / residence permit','Overseas address proof','Indian address proof','Foreign inward remittance certificate','Schedule III declaration','Bank statement – remitting account','Bank statement – receiving account'];
+
+function overview(p){
+  if(p.st!=='done'){
+    return `<div class="actions"><button class="pill" data-toast="Link sent again to ${p.e}">${ic('send')}Resend link</button><button class="pill" data-toast="Link extended by 7 days">${ic('cal')}Extend link</button><button class="pill" data-toast="Link revoked">Revoke</button></div>
+    <div class="grid2"><div><h3 class="sec">Invite</h3><p class="sub">Link</p><dl class="kv"><dt>Email</dt><dd>${p.e}</dd><dt>Category</dt><dd>${p.cat}</dd><dt>Expires</dt><dd>${p.exp}, 11:59 PM</dd><dt>Use</dt><dd>One investor only</dd></dl><hr class="rule"></div>
+    <div><h3 class="sec">Progress</h3><p class="sub">Status</p><dl class="kv"><dt>OTP verified</dt><dd>${p.st==='prog'?'Yes':'Not yet'}</dd><dt>Current step</dt><dd>${p.prog||'Not opened'}</dd><dt>Files uploaded</dt><dd>${p.files||0}</dd><dt>Last activity</dt><dd>${p.st==='prog'?'Today, 8:12 AM':'—'}</dd></dl><hr class="rule"></div></div>`;
+  }
+  return `<div class="actions"><button class="pill" data-toast="Opens the signed KYC PDF">${ic('pdf')}KYC PDF</button><button class="pill" data-toast="Opens the merged documents PDF">${ic('stack')}Documents PDF</button><button class="pill" data-toast="Marked as verified">${ic('check')}Mark verified</button></div>
+  <div class="block"><h3 class="sec">Investor information</h3>
+   <div class="grid2"><div><p class="sub">Personal</p><dl class="kv"><dt>Name</dt><dd>${p.n}</dd><dt>PAN</dt><dd>${p.pan}</dd><dt>Date of birth</dt><dd>${p.dob}</dd><dt>Email</dt><dd>${p.e}</dd><dt>Mobile</dt><dd>${p.mob}</dd></dl><hr class="rule"><a class="more" href="#investors">See full application</a></div>
+   <div><p class="sub">Contribution</p><dl class="kv"><dt>Amount</dt><dd class="tnum">${p.amt}</dd><dt>PIUs</dt><dd>${p.piu}</dd><dt>Source</dt><dd>${p.src}</dd><dt>Residence</dt><dd>${p.res}</dd></dl><hr class="rule"><a class="more" href="#investors">See nominee</a></div></div></div>
+  <div class="block" style="margin-bottom:0"><div class="grid3">
+   <div><h3 class="sec">Documents</h3><p class="sub">Merged into one PDF</p><ul class="doclist">${docsNRI.slice(0,4).map(d=>`<li>${ic('check')}<span>${d}</span></li>`).join('')}</ul><a class="more" data-tab="docs" href="#investors">See all ${p.files} documents</a></div>
+   <div><h3 class="sec">Signature</h3><p class="sub">${p.sig}</p><div class="sigbox">${p.n.split(' ')[0]} ${p.n.split(' ')[1]||''}</div><p style="font-size:11px;color:var(--muted);margin:8px 0 0">Signed ${p.sub} · email verified</p></div>
+   <button class="tile" data-toast="Opens the merged documents PDF">${ic('pdf')}Open merged PDF<span class="n">${p.files} files · ${p.size}</span></button>
+  </div></div>`;
+}
+function docsTab(p){
+  if(!p.files) return `<p style="color:var(--muted)">No documents uploaded yet.</p>`;
+  const list=docsNRI.slice(0,Math.max(p.files,4));
+  return `<div class="grid3"><div style="grid-column:span 2;min-width:0"><h3 class="sec">Uploaded documents</h3><ul class="doclist">${list.map((d,i)=>`<li class="${i<p.files?'':'miss'}">${ic('check')}<span>${d}</span><em>${i<p.files?(0.3+((i*7)%10)/10).toFixed(1)+' MB':'Missing'}</em></li>`).join('')}</ul></div>
+  <button class="tile" data-toast="Opens the merged documents PDF">${ic('pdf')}Open merged PDF<span class="n">${p.files} files${p.size?' · '+p.size:''}</span></button></div>`;
+}
+function bankTab(p){
+  if(p.st!=='done') return `<p style="color:var(--muted)">Bank details appear once the investor completes this step.</p>`;
+  return `<div class="grid2"><div><h3 class="sec">Remitting account</h3><dl class="kv"><dt>Type</dt><dd>${p.res==='NRI'?'NRE':'Resident savings'}</dd><dt>Holder</dt><dd>${p.n}</dd><dt>Bank</dt><dd>${p.res==='NRI'?'Emirates NBD, Dubai':'Federal Bank, Thodupuzha'}</dd><dt>Account</dt><dd class="tnum">•••• 5521</dd><dt>Mode</dt><dd>${p.res==='NRI'?'SWIFT / wire':'NEFT / RTGS'}</dd></dl></div>
+  <div><h3 class="sec">Receiving account</h3><dl class="kv"><dt>Type</dt><dd>${p.res==='NRI'?'NRO':'Resident'}</dd><dt>Holder</dt><dd>${p.n}</dd><dt>Bank</dt><dd>South Indian Bank, Thodupuzha</dd><dt>IFSC</dt><dd>SIBL0000123</dd></dl></div></div>`;
+}
+function actTab(p){
+  const ev=[[`Link created and sent to ${p.e}`,'22 Nov 2026, 10:30 AM']];
+  if(p.st!=='sent'&&p.st!=='exp') ev.push(['Email OTP verified','23 Nov 2026, 7:48 PM'],['Documents uploaded','24 Nov 2026, 9:02 PM']);
+  if(p.st==='done') ev.push([`Signed (${p.sig}) and submitted`,p.sub],['KYC PDF emailed to investor',p.sub]);
+  if(p.st==='exp') ev.push(['Link expired without being opened','25 Nov 2026, 11:59 PM']);
+  return `<h3 class="sec">Activity</h3><ul class="timeline">${ev.map(e=>`<li>${e[0]}<small>${e[1]}</small></li>`).join('')}</ul>`;
+}
+function renderRows(){
+  $('#rows').innerHTML=people.map((p,i)=>{const s=stMap[p.st];return `
+  <div class="trow${i===1?' open':''}" data-i="${i}">
+    <button class="rowhead tcols" aria-expanded="${i===1}"><span class="tnum">${i+1}</span><span class="nm">${p.n}<small class="m-only">${p.cat}</small></span><span class="c-cat">${p.cat}</span><span class="c-status"><span class="badge ${s[0]}">${s[1]}</span></span><span class="c-exp tnum">${p.exp}</span><span class="chev">${ic('chev')}</span></button>
+    <div class="rowbody"><div class="tabs" data-tabs>${[['ov','Overview'],['docs','Documents'],['bank','Bank accounts'],['act','Activity']].map((t,j)=>`<button type="button" data-t="${t[0]}" class="${j?'':'on'}">${t[1]}</button>`).join('')}</div>
+    <div data-pane="ov">${overview(p)}</div><div data-pane="docs" hidden>${docsTab(p)}</div><div data-pane="bank" hidden>${bankTab(p)}</div><div data-pane="act" hidden>${actTab(p)}</div></div>
+  </div>`}).join('');
+}
+renderRows();
+document.addEventListener('click',e=>{
+  const rh=e.target.closest('.rowhead');
+  if(rh){const r=rh.parentElement;r.classList.toggle('open');rh.setAttribute('aria-expanded',r.classList.contains('open'));}
+  const tb=e.target.closest('[data-tabs] button');
+  if(tb){const wrap=tb.closest('[data-tabs]'),scope=wrap.parentElement;$$('button',wrap).forEach(b=>b.classList.toggle('on',b===tb));$$(':scope>[data-pane]',scope).forEach(p=>p.hidden=p.dataset.pane!==tb.dataset.t);}
+  const dt=e.target.closest('[data-tab]');
+  if(dt){e.preventDefault();const body=dt.closest('.rowbody');$(`[data-tabs] button[data-t="${dt.dataset.tab}"]`,body).click();}
+  const t=e.target.closest('[data-toast]');
+  if(t){e.preventDefault();toast(t.dataset.toast);}
+  if(e.target.closest('[data-open]')) e.target.closest('.shell').classList.add('drawer');
+  if(e.target.closest('[data-close]')||e.target.closest('.side a')) $$('.shell').forEach(s=>s.classList.remove('drawer'));
+});
+$('#q').addEventListener('input',e=>{const v=e.target.value.toLowerCase();$$('.trow').forEach(r=>r.hidden=!people[r.dataset.i].n.toLowerCase().includes(v));});
+
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2400);}
+
+/* create link */
+$('#linkForm').addEventListener('submit',e=>{e.preventDefault();$('#linkOut').hidden=false;toast('Link created and emailed to the investor');});
+$('#copyLink').addEventListener('click',()=>{const txt=$('#linkOut code').textContent;try{navigator.clipboard.writeText(txt).then(()=>toast('Link copied'),()=>toast('Select the link to copy it'));}catch(_){toast('Select the link to copy it');}});
+
+/* uploads */
+const common=[['Permanent Account Number (PAN)','Mandatory in every case.',1,'PAN-card-Mariam.jpg','0.4 MB'],['Recent photograph','Of the investor or each authorised signatory.',1,'photo-passport-size.jpg','0.2 MB'],['Address for service','Make sure the address is current.',1,'electricity-bill-Oct-2026.pdf','0.6 MB'],['Specimen signature','Of the investor or each authorised signatory.',1,'specimen-signature.png','0.1 MB'],['Source of funds','Salary slips, business accounts or sale deed.',1,null]];
+const cat=[['Officially valid document','Any one: passport, driving licence, voter ID or Aadhaar.',1,'Aadhaar-front-back.pdf','0.9 MB'],['Second address document','Only if your ID does not show your current address.',0,null],['Nominee PAN','',0,null],['Nominee ID proof','',0,null]];
+const up=a=>a.map(d=>`<div class="uprow"><div class="t"><b>${d[0]}${d[2]?'<span class="req">REQUIRED</span>':''}</b>${d[1]?`<small>${d[1]}</small>`:''}</div>${d[3]?`<button class="pill" type="button">Replace</button><div class="file">${ic(d[3].endsWith('.pdf')?'pdf':'file')}<span>${d[3]}</span><em>${d[4]}</em></div>`:`<button class="pill green" type="button">${ic('upload')}Upload</button>`}</div>`).join('');
+$('#upCommon').innerHTML=up(common);$('#upCat').innerHTML=up(cat);
+
+/* steps nav */
+const steps=[['Investor details','Section 1'],['Documents','Sections 2–3'],['Bank accounts','Section 5'],['Declarations','Section 6'],['Sign & submit','E-signature']];
+function renderSteps(cur){
+  $('#stepNav').innerHTML=steps.map((s,i)=>{const n=i+1,cls=n<cur?'done':n===cur?'on':'';return `<a href="#step-${n}" class="${cls}"><span class="num">${n<cur?ic('check'):n}</span><span>${s[0]}<small>${s[1]}</small></span></a>`}).join('');
+  $('#mpStep').textContent=`STEP ${cur} OF 5`;$('#mpName').textContent=steps[cur-1][0];$('#mpBar').style.width=(cur*20)+'%';
+}
+
+/* OTP inputs */
+$$('[data-otp]').forEach(g=>{const ins=$$('input',g);ins.forEach((inp,i)=>{inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(-1);if(inp.value&&ins[i+1])ins[i+1].focus();});inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!inp.value&&ins[i-1])ins[i-1].focus();});});});
+
+/* typed signature */
+$('#s-name').addEventListener('input',e=>$('#typedOut').textContent=e.target.value||' ');
+
+/* signature pad */
+const cv=$('#pad'),ctx=cv.getContext('2d');let drawing=false,last=null,inked=false;
+function sizePad(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1f3b63';inked=false;$('#padPh').hidden=false;}
+function demoSig(){const r=cv.getBoundingClientRect();if(!r.width)return;const w=r.width,h=r.height,x0=w*.3,y=h-70;ctx.beginPath();ctx.moveTo(x0,y);
+  const pts=[[.02,-40],[.05,-48],[.06,-10],[.08,-42],[.1,-50],[.11,-8],[.14,-28],[.16,-20],[.17,-6],[.2,-26],[.22,-16],[.23,-4],[.27,-30],[.29,-22],[.31,-2],[.36,-12],[.42,-6]];
+  pts.forEach(p=>ctx.lineTo(x0+w*p[0],y+p[1]));ctx.stroke();ctx.beginPath();ctx.moveTo(x0-10,y+8);ctx.quadraticCurveTo(x0+w*.2,y-2,x0+w*.44,y+6);ctx.stroke();inked=true;$('#padPh').hidden=true;}
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{drawing=true;last=pos(e);cv.setPointerCapture(e.pointerId);$('#padPh').hidden=true;});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...p);ctx.stroke();last=p;inked=true;});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>drawing=false));
+$('#padClear').addEventListener('click',()=>{sizePad();});
+window.addEventListener('resize',()=>{if(!$('[data-view="step-5"]').hidden){sizePad();demoSig();}});
+
+/* preview switcher */
+$('#swBtn').addEventListener('click',()=>$('#swList').hidden=!$('#swList').hidden);
+$('#swList').addEventListener('click',e=>{if(e.target.closest('a'))$('#swList').hidden=true;});
+
+/* router */
+const crumbs={investors:['users','Investors'],'create-link':['link','Invite Links  ·  Create link'],'app-settings':['gear','Settings']};
+function route(){
+  let h=(location.hash||'#investors').slice(1);
+  const valid=['investors','create-link','app-settings','verify','step-1','step-2','step-3','step-4','step-5','submitted'];
+  if(!valid.includes(h))h='investors';
+  const shell=crumbs[h]?'admin':h.startsWith('step-')?'form':h;
+  ['admin','verify','form','submitted'].forEach(id=>$('#'+id).hidden=id!==shell);
+  $$('.shell').forEach(s=>s.classList.remove('drawer'));
+  if(shell==='admin'){
+    $$('#admin [data-view]').forEach(v=>v.hidden=v.dataset.view!==h);
+    $('#crumbIcon use').setAttribute('href','#'+crumbs[h][0]);$('#crumbText').textContent=crumbs[h][1];
+    $$('#admin .nav a').forEach(a=>a.classList.remove('on'));
+    const on=$(`#admin .nav a[data-nav="${h}"]:not([href="#investors"]):not(:first-child)`)||(h==='investors'?$$('#admin .nav a')[1]:null);if(on)on.classList.add('on');
+  }
+  if(shell==='form'){
+    $$('#form [data-view]').forEach(v=>v.hidden=v.dataset.view!==h);
+    renderSteps(+h.split('-')[1]);
+    if(h==='step-5'){requestAnimationFrame(()=>{sizePad();demoSig();});}
+  }
+  $$('#swList a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);route();
+})();
+</script>
