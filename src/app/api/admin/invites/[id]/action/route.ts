@@ -1,0 +1,69 @@
+import { body, fail, json, requireAdmin, route, str } from '@/lib/server/api';
+import { Invite, getSettings, logEvent } from '@/lib/server/models';
+import { issueLink } from '@/lib/server/invites';
+import { askDocsMail } from '@/lib/server/mail';
+import { statusOf } from '@/lib/status';
+
+type Ctx = { params: Promise<{ id: string }> };
+
+export const POST = route<Ctx>(async (req, { params }) => {
+  await requireAdmin();
+  const id = (await params).id;
+  if (!/^[a-f0-9]{24}$/.test(id)) fail(404, 'Not found');
+  const inv = await Invite.findById(id);
+  if (!inv) fail(404, 'Not found');
+  const b = await body<{ action?: string; note?: string; message?: string }>(req);
+  const st = statusOf(inv!);
+  const done = st === 'done';
+
+  switch (b.action) {
+    case 'resend':
+    case 'remind': {
+      if (done) fail(400, 'This investor has already submitted.');
+      const s = await getSettings();
+      // An expired or revoked link gets a fresh validity period.
+      const expiresAt = st === 'exp' || st === 'rev' ? new Date(Date.now() + s.defaultValidityDays * 86400_000) : undefined;
+      if (st === 'rev') inv!.revokedAt = undefined;
+      await issueLink(inv!, { reminder: b.action === 'remind', expiresAt });
+      await logEvent(inv!._id, 'invited', b.action === 'remind' ? `Reminder sent to ${inv!.name}` : `New link sent to ${inv!.name}`);
+      return json({ ok: true, message: b.action === 'remind' ? 'Reminder sent' : st === 'exp' || st === 'rev' ? 'New link sent' : 'Link sent again' });
+    }
+    case 'extend': {
+      if (done) fail(400, 'This investor has already submitted.');
+      const base = Math.max(Date.now(), new Date(inv!.expiresAt).getTime());
+      inv!.expiresAt = new Date(base + 7 * 86400_000);
+      await inv!.save();
+      await logEvent(inv!._id, 'extended', `Link for ${inv!.name} extended by 7 days`);
+      return json({ ok: true, message: 'Link extended by 7 days' });
+    }
+    case 'revoke': {
+      if (done) fail(400, 'This investor has already submitted.');
+      inv!.revokedAt = new Date();
+      await inv!.save();
+      await logEvent(inv!._id, 'revoked', `Link for ${inv!.name} revoked`);
+      return json({ ok: true, message: 'Link revoked' });
+    }
+    case 'verify':
+    case 'unverify': {
+      if (!done) fail(400, 'Only submitted applications can be verified.');
+      inv!.verifiedAt = b.action === 'verify' ? new Date() : undefined;
+      await inv!.save();
+      await logEvent(inv!._id, 'verified-llp', b.action === 'verify' ? `${inv!.name} marked as verified` : `${inv!.name} marked as not verified`);
+      return json({ ok: true, message: b.action === 'verify' ? 'Marked as verified' : 'Verification removed' });
+    }
+    case 'note': {
+      inv!.note = str(b.note, 4000) || '';
+      await inv!.save();
+      return json({ ok: true, message: 'Note saved' });
+    }
+    case 'askdocs': {
+      const message = str(b.message, 2000);
+      if (!message) fail(400, 'Write what the investor should send.');
+      await askDocsMail({ to: inv!.email, name: inv!.name, message: message!, reference: inv!.reference || undefined });
+      await logEvent(inv!._id, 'askdocs', `Asked ${inv!.name} for more documents`);
+      return json({ ok: true, message: 'Email sent to the investor' });
+    }
+  }
+  fail(400, 'Unknown action');
+  return json({});
+});
