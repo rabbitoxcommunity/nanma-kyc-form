@@ -74,8 +74,7 @@ dnsip="$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}')"
 ok "$DOMAIN points to this server ($dnsip)"
 
 # ---------------------------------------------------------------- 2. questions
-if [ "$FIRST_RUN" = 1 ]; then
-  say "A few details (typed here, never shown or sent anywhere)"
+ask_admin() {
   ask ADMIN_EMAIL "Admin login email for the CMS (e.g. name@gmail.com)"
   while ! [[ "$ADMIN_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]]; do
     warn "That isn't an email address."; ask ADMIN_EMAIL "Admin login email for the CMS"
@@ -84,6 +83,10 @@ if [ "$FIRST_RUN" = 1 ]; then
     ask_secret ADMIN_PASS "Admin password (8+ characters)"; ask_secret ADMIN_PASS2 "Type it again"
     [ "$ADMIN_PASS" = "$ADMIN_PASS2" ] && [ ${#ADMIN_PASS} -ge 8 ] && break; warn "They don't match or are too short. Try again."
   done
+}
+if [ "$FIRST_RUN" = 1 ]; then
+  say "A few details (typed here, never shown or sent anywhere)"
+  ask_admin
   SET_MAIL=y
 else
   read -r -p "    Change the email (SMTP) settings? [y/N]: " SET_MAIL </dev/tty; SET_MAIL="${SET_MAIL:-n}"
@@ -179,9 +182,68 @@ as_app "npm ci --no-audit --no-fund --loglevel=error"
 as_app "NODE_OPTIONS=--max-old-space-size=2048 npm run build" > /tmp/nanma-kyc-build.log 2>&1 || { tail -40 /tmp/nanma-kyc-build.log; die "the build failed (full log: /tmp/nanma-kyc-build.log)."; }
 ok "Built"
 
-if [ "$FIRST_RUN" = 1 ]; then
-  ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASS="$ADMIN_PASS" su "$APP_USER" -c "cd $APP_DIR && node scripts/create-admin.mjs \"\$ADMIN_EMAIL\" \"\$ADMIN_PASS\""
+say "Database"
+# Small helper: runs a JS snippet with the app's MongoDB driver, as the app user.
+run_mongo_js() { # run_mongo_js NAME  (script body on stdin, values through environment)
+  local f="$APP_DIR/.install-$1.cjs"
+  cat > "$f"; chown "$APP_USER:$APP_USER" "$f"
+  su "$APP_USER" -s /bin/bash -c "cd $APP_DIR && node $f"; local rc=$?; rm -f "$f"; return $rc
+}
+db_state() {
+  MONGO_URI="$(grep '^MONGODB_URI=' "$APP_DIR/.env" | head -1 | cut -d= -f2- | tr -d '"')" run_mongo_js check <<'JS'
+const { MongoClient } = require('mongodb');
+(async () => {
+  const c = new MongoClient(process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+  try { await c.connect(); const n = await c.db().collection('admins').countDocuments(); console.log('ADMINS ' + n); }
+  catch (e) { console.log([13, 18].includes(e.code) || /auth/i.test(e.message) ? 'AUTH' : 'ERROR ' + e.message); }
+  finally { await c.close().catch(() => {}); }
+})();
+JS
+}
+state="$(db_state)"
+if [ "$state" = AUTH ]; then
+  warn "MongoDB on this server already has passwords switched on (your other sites use it)."
+  echo "    The app gets its own database (nanma_kyc) and its own MongoDB user that can only use that database."
+  echo "    To create that user, type a MongoDB admin login that already exists on this server (the one you"
+  echo "    set up for MongoDB, often called admin or root). It is used once here and not saved."
+  ask MADMIN_USER "Existing MongoDB admin username"
+  ask_secret MADMIN_PASS "Its password"
+  ask MADMIN_DB "Database it belongs to" "admin"
+  NEW_PW="$(openssl rand -hex 24)"
+  MADMIN_USER="$MADMIN_USER" MADMIN_PASS="$MADMIN_PASS" MADMIN_DB="$MADMIN_DB" NEW_PW="$NEW_PW" run_mongo_js user <<'JS' || die "couldn't create the database user (see the message above)."
+const { MongoClient } = require('mongodb');
+(async () => {
+  const c = new MongoClient('mongodb://127.0.0.1:27017/', { serverSelectionTimeoutMS: 8000,
+    auth: { username: process.env.MADMIN_USER, password: process.env.MADMIN_PASS }, authSource: process.env.MADMIN_DB });
+  try {
+    await c.connect();
+    const db = c.db('nanma_kyc');
+    const roles = [{ role: 'readWrite', db: 'nanma_kyc' }];
+    const have = await db.command({ usersInfo: 'nanma_kyc' });
+    if (have.users.length) await db.command({ updateUser: 'nanma_kyc', pwd: process.env.NEW_PW, roles });
+    else await db.command({ createUser: 'nanma_kyc', pwd: process.env.NEW_PW, roles });
+    console.log('    ✓ MongoDB user nanma_kyc ready (access to the nanma_kyc database only)');
+  } catch (e) {
+    console.error('    ' + (/auth/i.test(e.message) ? 'That MongoDB login was refused. Check the username, password and database.' : e.message));
+    process.exitCode = 1;
+  } finally { await c.close().catch(() => {}); }
+})();
+JS
+  unset MADMIN_PASS
+  set_env MONGODB_URI "mongodb://nanma_kyc:$NEW_PW@127.0.0.1:27017/nanma_kyc?authSource=nanma_kyc"
+  chown "$APP_USER:$APP_USER" "$APP_DIR/.env"; chmod 600 "$APP_DIR/.env"
+  state="$(db_state)"
+fi
+case "$state" in
+  ADMINS*) ok "Connected to the nanma_kyc database" ;;
+  *) die "couldn't use MongoDB: $state" ;;
+esac
+if [ "$state" = "ADMINS 0" ]; then
+  [ -n "${ADMIN_PASS:-}" ] || { say "CMS admin login"; ask_admin; }
+  ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASS="$ADMIN_PASS" su "$APP_USER" -s /bin/bash -c "cd $APP_DIR && node scripts/create-admin.mjs \"\$ADMIN_EMAIL\" \"\$ADMIN_PASS\""
   unset ADMIN_PASS ADMIN_PASS2
+else
+  ok "CMS admin login already exists"
 fi
 
 say "Starting the app with PM2"
