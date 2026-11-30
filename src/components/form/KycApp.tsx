@@ -12,6 +12,9 @@ import { rupeesInWords } from '@/lib/format';
 import { DocCard, type UFile } from './DocCard';
 import { OtpInput } from './Otp';
 import { SignPad, typedToPng, type SignPadHandle } from './SignPad';
+import { Select } from '../ui/Select';
+import { DownloadButton } from '../ui/DownloadButton';
+import { useConfirm } from '../ui/Confirm';
 
 type View = 'welcome' | 'verify' | 1 | 2 | 3 | 4 | 5 | 'done';
 type Props = {
@@ -31,6 +34,7 @@ export default function KycApp(p: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [nav, setNav] = useState<number | null>(null);
   const [done, setDone] = useState<{ reference: string; pages?: number; size?: number; firstName?: string } | null>(p.submitted);
   const step = typeof view === 'number' ? view : 0;
   const dirty = useRef(false);
@@ -122,7 +126,9 @@ export default function KycApp(p: Props) {
       stepRef.current = Math.max(stepRef.current, n);
     }
     setErrors({});
+    setNav(n);
     const ok = await save(data, Math.max(stepRef.current, n));
+    setNav(null);
     if (ok || n < step) setView(n as View);
   };
 
@@ -132,30 +138,56 @@ export default function KycApp(p: Props) {
     <header className="band"><div className="wrap">
       <div className="bar">
         <div className="logo"><svg><use href="#logo" /></svg><div><b>NANMA MALL</b><small>Thodupuzha LLP</small></div></div>
-        <div className="secure"><I id="lock" /><span>Private link ·</span> <span className="tnum" style={{ display: 'inline' }}>{view === 'done' ? 'Submitted' : p.left}</span></div>
-      </div>
-      <div>{step ? (
-        <div className="prog">
-          <div className="row"><b>{STEPS[step - 1]}</b><span className="tnum">Step {step} of 5</span></div>
-          <div className="segs">{STEPS.map((s, i) => <i key={s} className={i + 1 < step ? 'done' : i + 1 === step ? 'on' : ''} />)}</div>
-        </div>
+        <span className="htag">Investor KYC</span>
+        <div className="hmid">{step ? (
+        <nav className="stepper" aria-label={`Step ${step} of ${STEPS.length}`}><ol>
+          {STEPS.map((s, i) => {
+            const n = i + 1;
+            const reached = Math.max(stepRef.current, step);
+            const st = n === step ? 'on' : n < reached ? 'done' : 'todo';
+            const inner = <><span className="dot">{st === 'done' ? <I id="check" /> : n}</span><span className="lbl">{s}</span></>;
+            return (
+              <li key={s} className={st} aria-current={st === 'on' ? 'step' : undefined}>
+                {st === 'done'
+                  ? <button type="button" className="sbtn" onClick={() => goStep(n)} disabled={nav !== null} aria-label={`${s}, done. Go to this step`}>{inner}</button>
+                  : <span className="sbtn">{inner}</span>}
+              </li>
+            );
+          })}
+        </ol></nav>
       ) : <h1>{heads[view as string]}</h1>}</div>
+        <div className={`secure${view === 'done' ? ' ok' : ''}`}><I id={view === 'done' ? 'check' : 'lock'} /><span>{view === 'done' ? 'Submitted' : 'Private link ·'}</span>{view === 'done' ? null : <b className="tnum">{p.left}</b>}</div>
+      </div>
     </div></header>
   );
 
   const actions = (n: number, next: React.ReactNode = <>Continue <I id="arrow" /></>, onNext?: () => void, busy = false) => (
     <div className="actions sticky">
-      <button type="button" className="btn ghost" aria-label="Back" onClick={() => (n === 1 ? undefined : goStep(n - 1))} disabled={n === 1}><I id="back" /></button>
-      <button type="button" className="btn primary" onClick={onNext ?? (() => goStep(n + 1))} disabled={busy}>{next}</button>
+      <button type="button" className="btn ghost" aria-label="Back" onClick={() => (n === 1 ? undefined : goStep(n - 1))} disabled={n === 1 || nav !== null} aria-busy={nav === n - 1}><I id="back" /></button>
+      <button type="button" className="btn primary" onClick={onNext ?? (() => goStep(n + 1))} disabled={busy || nav !== null} aria-busy={busy || nav === n + 1}>{next}</button>
     </div>
   );
-  const savedLine = <p className="saved"><I id={saving === 'error' ? 'clock' : 'check'} />{saving === 'saving' ? 'Saving…' : saving === 'error' ? "Couldn't save. We'll try again." : 'Saved automatically'}</p>;
+  // Autosave status: a small toast in the bottom-right. "Saved" fades after a moment; errors stay until the next save works.
+  const [saveShown, setSaveShown] = useState(false);
+  useEffect(() => {
+    if (saving === 'idle') return;
+    setSaveShown(true);
+    if (saving !== 'saved') return;
+    const t = setTimeout(() => setSaveShown(false), 2500);
+    return () => clearTimeout(t);
+  }, [saving]);
+  const saveToast = typeof view === 'number' && saving !== 'idle' ? (
+    <div className={`savetoast s-${saving}${saveShown ? '' : ' out'}`} role="status" aria-live="polite">
+      {saving === 'saving' ? <span className="spin" aria-hidden="true" /> : <I id={saving === 'error' ? 'clock' : 'check'} />}
+      {saving === 'saving' ? 'Saving…' : saving === 'error' ? "Couldn't save. We'll try again." : 'Saved automatically'}
+    </div>
+  ) : null;
   const bannerEl = banner ? <div className="banner" role="alert">{banner}</div> : null;
 
   /* ---------- field helpers ---------- */
   const Err = ({ k }: { k: string }) => (errors[k] ? <span className="ferr">{errors[k]}</span> : null);
-  const text = (k: string, label: string, o: { req?: boolean; hint?: React.ReactNode; full?: boolean; type?: string; mode?: React.HTMLAttributes<HTMLInputElement>['inputMode']; ph?: string; upper?: boolean; ok?: React.ReactNode; auto?: string } = {}) => (
-    <div className={`f${o.full ? ' full' : ''}`}>
+  const text = (k: string, label: string, o: { req?: boolean; hint?: React.ReactNode; full?: boolean; wide?: boolean; type?: string; mode?: React.HTMLAttributes<HTMLInputElement>['inputMode']; ph?: string; upper?: boolean; ok?: React.ReactNode; auto?: string } = {}) => (
+    <div className={`f${o.full ? ' full' : ''}${o.wide ? ' wide' : ''}`}>
       <label htmlFor={`f-${k}`}>{label} {o.req ? <i>*</i> : null}</label>
       <input id={`f-${k}`} className={errors[k] ? 'bad' : undefined} type={o.type || 'text'} inputMode={o.mode} placeholder={o.ph} autoComplete={o.auto || 'off'}
         value={val(k) || ''} onChange={(e) => set(k, o.upper ? e.target.value.toUpperCase() : e.target.value)}
@@ -166,8 +198,8 @@ export default function KycApp(p: Props) {
   const select = (k: string, label: string, opts: string[], o: { req?: boolean; ph?: string } = {}) => (
     <div className="f">
       <label htmlFor={`f-${k}`}>{label} {o.req ? <i>*</i> : null}</label>
-      <select id={`f-${k}`} className={errors[k] ? 'bad' : undefined} value={val(k) || ''} onChange={(e) => set(k, e.target.value)}>
-        <option value="" disabled>{o.ph || 'Choose…'}</option>{opts.map((x) => <option key={x}>{x}</option>)}</select>
+      <Select id={`f-${k}`} invalid={!!errors[k]} value={val(k) || ''} onChange={(v) => set(k, v)} placeholder={o.ph || 'Choose…'}
+        options={opts.map((x) => ({ value: x, label: x }))} />
       <Err k={k} />
     </div>
   );
@@ -221,7 +253,7 @@ export default function KycApp(p: Props) {
         <h3 className="gtitle"><span className="n">A</span>Who is investing?</h3>
         <div className={`choices three${errors.category ? ' bad' : ''}`} role="radiogroup" aria-label="Who is investing?">
           {CATEGORIES.map((c, i) => (
-            <label key={c.key} className="choice" style={i === CATEGORIES.length - 1 ? { gridColumn: '1/-1' } : undefined}>
+            <label key={c.key} className={`choice${i === CATEGORIES.length - 1 ? ' last' : ''}`}>
               <input type="radio" name="cat" checked={data.category === c.key} onChange={() => {
                 set('category', c.key);
                 if (!['ind', 'nri'].includes(c.key)) set('residentialStatus', 'entity');
@@ -233,15 +265,15 @@ export default function KycApp(p: Props) {
       </div>
       <div className="group">
         <h3 className="gtitle"><span className="n">B</span>Your details</h3>
-        <div className="fields two">
-          {text('name', 'Name of investor or entity, as on PAN', { req: true, full: true, auto: 'name' })}
+        <div className="fields two cols3">
+          {text('name', 'Name of investor or entity, as on PAN', { req: true, auto: 'name' })}
           {text('pan', 'PAN', { req: true, upper: true, ok: data.pan && PAN_RE.test(data.pan) ? 'Format looks right' : undefined })}
           {text('dob', 'Date of birth or incorporation', { req: true, type: 'date' })}
           <div className="f"><label htmlFor="f-email">Email</label><input id="f-email" value={email} readOnly /><span className="ok"><I id="check" />Verified</span></div>
           {text('mobile', 'Mobile number', { req: true, type: 'tel', mode: 'tel', hint: 'Include the country code.', auto: 'tel' })}
+          {seg('residentialStatus', 'Residential status', RESIDENTIAL.map((r) => ({ key: r.key, label: r.label })), { req: true, hint: 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
           <div className="f full"><label htmlFor="f-address">Address for service <i>*</i></label>
             <textarea id="f-address" rows={2} className={errors.address ? 'bad' : undefined} value={data.address || ''} onChange={(e) => set('address', e.target.value)} /><Err k="address" /></div>
-          {seg('residentialStatus', 'Residential status', RESIDENTIAL.map((r) => ({ key: r.key, label: r.label })), { req: true, full: true, hint: 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
         </div>
       </div>
       <div className="group">
@@ -249,11 +281,11 @@ export default function KycApp(p: Props) {
         <div className="fields two">
           {money('contribution', 'Proposed contribution', { req: true, words: true })}
           <div className="f"><label htmlFor="f-pius">Number of PIUs <i>*</i></label><input id="f-pius" className={`tnum${errors.pius ? ' bad' : ''}`} inputMode="numeric" value={data.pius || ''} onChange={(e) => set('pius', e.target.value.replace(/\D/g, '').slice(0, 5))} /><Err k="pius" /></div>
-          <div className="f full"><span className="lbl">Where is the money from? <i>*</i></span>
+          <div className="f wide"><span className="lbl">Where is the money from? <i>*</i></span>
             <div className="tags">{SOURCES.map((s) => (
               <label key={s} className="tag"><input type="checkbox" checked={!!data.sources?.includes(s)} onChange={(e) => set('sources', e.target.checked ? [...(data.sources || []), s] : (data.sources || []).filter((x) => x !== s))} />{s}</label>
             ))}</div><Err k="sources" /></div>
-          {data.sources?.includes('Other') ? text('sourceOther', 'If other, please specify', { full: true, req: true, ph: 'e.g. maturity of fixed deposit' }) : null}
+          {data.sources?.includes('Other') ? text('sourceOther', 'If other, please specify', { wide: true, req: true, ph: 'e.g. maturity of fixed deposit' }) : null}
         </div>
       </div>
       <div className="group">
@@ -264,7 +296,6 @@ export default function KycApp(p: Props) {
         </div>
       </div>
       {actions(1)}
-      {savedLine}
     </div>
   );
 
@@ -295,7 +326,6 @@ export default function KycApp(p: Props) {
           <div className="docs">{B.map(card)}</div>
         </div>
         {actions(2)}
-        {savedLine}
       </div>
     );
   }
@@ -352,7 +382,6 @@ export default function KycApp(p: Props) {
           )}
         </div>
         {actions(3)}
-        {savedLine}
       </div>
     );
   }
@@ -363,11 +392,11 @@ export default function KycApp(p: Props) {
         {bannerEl}
         <h2 className="h2">Please read and confirm</h2>
         <p className="sub">Tap each one to agree.</p>
-        {DECLARATIONS.map((x) => (
+        <div className="decls">{DECLARATIONS.map((x) => (
           <label key={x.key} className={`decl${errors[`decl.${x.key}`] ? ' bad' : ''}`}>
             <input type="checkbox" checked={!!data.decl?.[x.key]} onChange={(e) => set(`decl.${x.key}`, e.target.checked)} />
             <span><b>{x.title}</b><p>{x.text}</p></span></label>
-        ))}
+        ))}</div>
         <div className="group">
           <div className="fields two">
             {text('place', 'Place', { req: true })}
@@ -390,6 +419,7 @@ export default function KycApp(p: Props) {
     <>
       {header}
       <main className="wrap">{body ?? <div className="card center"><p className="sub" style={{ margin: 0 }}>Loading…</p></div>}</main>
+      {saveToast}
       <footer className="wrap">Nanma Mall Thodupuzha LLP · Your details are used only for investor admission and KYC.</footer>
     </>
   );
@@ -405,6 +435,7 @@ function Welcome({ p, onStart }: { p: Props; onStart: () => void }) {
           <div className="fact"><small>Takes about</small><b>15 minutes</b></div>
           <div className="fact"><small>Link open until</small><b className="tnum">{p.openUntil}</b></div>
         </div>
+        <div className="wgrid"><div>
         <h2 className="h2">Keep these ready</h2>
         <p className="sub">Clear phone photos are fine. You can stop and come back with the same link.</p>
         <ul className="need">
@@ -412,11 +443,11 @@ function Welcome({ p, onStart }: { p: Props; onStart: () => void }) {
           <li><span className="ico"><I id="cam" /></span><span><b>A recent photo and your signature</b><small>Photo of you, and your signature on white paper</small></span></li>
           <li><span className="ico"><I id="bank" /></span><span><b>Bank statements</b><small>For the account you will pay from and receive into</small></span></li>
           <li><span className="ico"><I id="user" /></span><span><b>Nominee details</b><small>Name, relationship, PAN and ID proof</small></span></li>
-        </ul>
+        </ul></div>
         <div className="group">
           <h2 className="h2" style={{ marginBottom: 10 }}>What happens</h2>
           <ol className="steplist"><li>Confirm your email with a code</li><li>Fill in your details and upload documents</li><li>Sign on screen and submit</li><li>Download your KYC PDF</li></ol>
-        </div>
+        </div></div>
         <div className="actions"><button type="button" className="btn primary block" onClick={onStart}>Start my KYC <I id="arrow" /></button></div>
         <p className="saved"><I id="lock" />This link is only for {p.name}. Please don&apos;t forward it.</p>
       </div>
@@ -430,12 +461,14 @@ function Verify({ p, onVerified, banner }: { p: Props; onVerified: () => void; b
   const [wait, setWait] = useState(0);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const sent = useRef(false);
 
   const send = useCallback(async () => {
-    setErr('');
+    setErr(''); setSending(true);
     try { const r = await api<{ wait: number }>(`/api/i/${p.token}/otp`, 'POST', {}); setWait(r.wait); }
     catch (e) { setErr((e as Error).message); }
+    finally { setSending(false); }
   }, [p.token]);
   useEffect(() => { if (!sent.current) { sent.current = true; send(); } }, [send]);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
@@ -455,10 +488,10 @@ function Verify({ p, onVerified, banner }: { p: Props; onVerified: () => void; b
         <p className="sub" style={{ margin: 0 }}>Enter the 6-digit code we sent to<br /><b style={{ color: 'var(--ink)' }}>{p.maskedEmail}</b></p>
         <OtpInput value={code} onChange={setCode} autoFocus onComplete={(c) => !busy && verify(c)} />
         {err ? <p className="ferr" role="alert" style={{ margin: '-10px 0 16px' }}>{err}</p> : null}
-        <button type="button" className="btn primary block" onClick={() => verify()} disabled={busy}>{busy ? 'Checking…' : 'Verify and continue'}</button>
+        <button type="button" className="btn primary block" onClick={() => verify()} disabled={busy} aria-busy={busy}>{busy ? 'Checking…' : 'Verify and continue'}</button>
         <p style={{ margin: '18px 0 0', fontSize: 14, color: 'var(--muted)' }}>No code yet? {wait > 0
           ? <>Send again in <span className="tnum">{Math.floor(wait / 60)}:{String(wait % 60).padStart(2, '0')}</span></>
-          : <button type="button" className="link" onClick={send}>Send again</button>}</p>
+          : <button type="button" className="link" onClick={send} disabled={sending} aria-busy={sending}>{sending ? 'Sending…' : 'Send again'}</button>}</p>
         <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>The code works for 10 minutes. Check your spam folder too.</p>
       </div>
     </section>
@@ -467,7 +500,7 @@ function Verify({ p, onVerified, banner }: { p: Props; onVerified: () => void; b
 
 /* ================= Review & sign ================= */
 function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession, banner }: {
-  p: Props; data: KycData; files: UFile[]; email: string; goStep: (n: number) => void; banner: React.ReactNode;
+  p: Props; data: KycData; files: UFile[]; email: string; goStep: (n: number) => Promise<void> | void; banner: React.ReactNode;
   onDone: (r: { reference: string; pages: number; size: number; firstName: string }) => void; onError: (m: string, step?: number) => void; onSession: () => void;
 }) {
   const both = p.sign.drawn && p.sign.typed;
@@ -478,11 +511,16 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
   const [codeSent, setCodeSent] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [back, setBack] = useState(false);
   const pad = useRef<SignPadHandle>(null);
+  const confirm = useConfirm();
 
   const sendCode = useCallback(async () => {
+    setSending(true);
     try { const r = await api<{ wait: number }>(`/api/i/${p.token}/sign-otp`, 'POST', {}); setWait(r.wait); setCodeSent(true); }
     catch (e) { if ((e as { status?: number }).status === 401) onSession(); else setErr((e as Error).message); }
+    finally { setSending(false); }
   }, [p.token, onSession]);
   useEffect(() => { if (mode === 'type' && !codeSent) sendCode(); }, [mode, codeSent, sendCode]);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
@@ -503,6 +541,12 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
       if (code.length !== 6) { setErr('Enter the 6-digit code we emailed you.'); return; }
       signature = await typedToPng(typed.trim());
     }
+    const go = await confirm({
+      title: 'Submit your application?',
+      body: 'Your signed KYC form and documents go to Nanma Mall Thodupuzha LLP. You can’t change anything after this.',
+      confirmLabel: 'Submit', cancelLabel: 'Check again',
+    });
+    if (!go) return;
     setBusy(true);
     try {
       const r = await api(`/api/i/${p.token}/submit`, 'POST', { method: mode === 'type' ? 'typed' : 'drawn', signature, typedName: typed.trim(), code });
@@ -554,7 +598,7 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
               <div className="typed">{typed || ' '}</div>
               <div className="f" style={{ marginTop: 18 }}><span className="lbl">Enter the code we just emailed you</span>
                 <OtpInput value={code} onChange={setCode} className="otp sm left" />
-                <span className="hint">Sent to {p.maskedEmail}. {wait > 0 ? <>Send again in {wait}s</> : <button type="button" className="link" onClick={sendCode}>Send again</button>}</span>
+                <span className="hint">Sent to {p.maskedEmail}. {wait > 0 ? <>Send again in {wait}s</> : <button type="button" className="link" onClick={sendCode} disabled={sending} aria-busy={sending}>{sending ? 'Sending…' : 'Send again'}</button>}</span>
               </div>
             </div>
           )}
@@ -562,8 +606,8 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
         </div>
         {err ? <div className="banner" role="alert" style={{ marginTop: 18, marginBottom: 0 }}>{err}</div> : null}
         <div className="actions sticky">
-          <button type="button" className="btn ghost" aria-label="Back" onClick={() => goStep(4)}><I id="back" /></button>
-          <button type="button" className="btn primary" onClick={submit} disabled={busy}>{busy ? 'Submitting… this can take a minute' : 'Submit application'}</button>
+          <button type="button" className="btn ghost" aria-label="Back" disabled={busy || back} aria-busy={back} onClick={async () => { setBack(true); try { await goStep(4); } finally { setBack(false); } }}><I id="back" /></button>
+          <button type="button" className="btn primary" onClick={submit} disabled={busy || back} aria-busy={busy}>{busy ? 'Submitting… this can take a minute' : 'Submit application'}</button>
         </div>
       </div>
     </section>
@@ -574,14 +618,14 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
 function Done({ token, done, first, maskedEmail }: { token: string; done: { reference: string; pages?: number; size?: number; firstName?: string }; first: string; maskedEmail: string }) {
   return (
     <section>
-      <div className="card center">
+      <div className="card center" style={{ marginTop: 64 }}>
         <div className="burst"><I id="check" /></div>
         <h2 className="h2" style={{ fontSize: 22 }}>You&apos;re all done, {done.firstName || first}</h2>
         <p className="sub" style={{ margin: 0 }}>Nanma Mall Thodupuzha LLP has your application and documents.</p>
         <div className="ref"><small>Reference</small><b className="tnum">{done.reference}</b></div>
         <div className="pdfrow"><span className="pdf">PDF</span>
           <span className="t"><b>Your signed KYC form</b><small>{done.reference}.pdf{done.pages ? ` · ${done.pages} pages` : ''}</small></span>
-          <a className="btn primary sm" href={`/api/i/${token}/pdf`} download><I id="download" />Download</a></div>
+          <DownloadButton className="btn primary sm" href={`/api/i/${token}/pdf`}><I id="download" />Download</DownloadButton></div>
         <div className="next">
           <h3 className="gtitle" style={{ margin: '0 0 10px' }}>What happens next</h3>
           <ul style={{ paddingLeft: 18, margin: 0 }}>

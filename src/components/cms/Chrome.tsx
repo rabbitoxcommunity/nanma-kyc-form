@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { I } from '../Icons';
 import { api } from '@/lib/client';
+import { useConfirm } from '@/components/ui/Confirm';
 
 const NavCtx = createContext<{ open: boolean; setOpen: (v: boolean) => void }>({ open: false, setOpen: () => {} });
 
@@ -33,11 +34,15 @@ export function Drawer({ email }: { email: string }) {
   const router = useRouter();
   const on = active(path);
   useEffect(() => setOpen(false), [path, setOpen]);
-  const signOut = async () => {
-    await api('/api/admin/logout', 'POST', {}).catch(() => {});
-    router.replace('/admin/login');
-    router.refresh();
-  };
+  const confirm = useConfirm();
+  const signOut = () => confirm({
+    title: 'Sign out?', body: 'You’ll need your email and password to sign back in.', confirmLabel: 'Sign out',
+    action: async () => {
+      await api('/api/admin/logout', 'POST', {}).catch(() => {});
+      router.replace('/admin/login');
+      router.refresh();
+    },
+  });
   return (
     <div className={`drawer${open ? ' open' : ''}`}>
       <div className="scrim" onClick={() => setOpen(false)} />

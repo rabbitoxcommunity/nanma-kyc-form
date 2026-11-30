@@ -1,5 +1,6 @@
 import 'server-only';
 import nodemailer from 'nodemailer';
+import path from 'node:path';
 import { env } from './env';
 
 let transport: nodemailer.Transporter | null = null;
@@ -15,7 +16,12 @@ function tx() {
   return transport;
 }
 
-type Mail = { to: string; subject: string; html: string; text: string; attachments?: { filename: string; path: string }[] };
+type Mail = { to: string; subject: string; html: string; text: string; attachments?: { filename: string; path: string; cid?: string }[] };
+
+// The logo travels inside each email (inline CID image), so it shows even when the app URL isn't publicly reachable
+// (localhost, private networks) and in clients that block remote images.
+const LOGO_CID = 'logo@nanma-kyc';
+const LOGO_FILE = path.join(process.cwd(), 'public/brand/nanma-mark-white.png');
 
 export async function send(m: Mail) {
   if (process.env.MAIL_DEV_LOG !== 'true' && !process.env.SMTP_HOST && env.isProd) {
@@ -25,18 +31,19 @@ export async function send(m: Mail) {
     console.log(`\n[mail] to=${m.to} subject="${m.subject}"\n${m.text}\n`);
     return;
   }
-  await tx().sendMail({ from: process.env.MAIL_FROM, ...m });
+  const attachments = [...(m.attachments || [])];
+  if (m.html.includes(`cid:${LOGO_CID}`)) attachments.push({ filename: 'nanma-logo.png', path: LOGO_FILE, cid: LOGO_CID });
+  await tx().sendMail({ from: process.env.MAIL_FROM, ...m, attachments });
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** Branded email shell, matching the "Email the investor gets" preview in the CMS. */
 function layout(title: string, bodyHtml: string, foot = '') {
-  const logo = `${env.appUrl}/brand/nanma-mark-white.png`;
   return `<!doctype html><html><body style="margin:0;background:#F3F6FB;font-family:'Plus Jakarta Sans',Segoe UI,Roboto,Arial,sans-serif;color:#394257">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F3F6FB;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border:1.5px solid #E1E7F1;border-radius:12px;overflow:hidden">
-<tr><td style="background:#0B2A6F;color:#fff;padding:14px 18px;font-weight:700;font-size:13px"><img src="${logo}" width="18" height="23" alt="" style="vertical-align:middle;margin-right:8px">Nanma Mall Thodupuzha LLP</td></tr>
+<tr><td style="background:#0B2A6F;color:#fff;padding:14px 18px;font-weight:700;font-size:13px"><img src="cid:${LOGO_CID}" width="18" height="23" alt="Nanma Mall" style="vertical-align:middle;margin-right:8px">Nanma Mall Thodupuzha LLP</td></tr>
 <tr><td style="padding:20px 18px;font-size:14px;line-height:1.55">
 <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:#131A2C">${esc(title)}</p>${bodyHtml}
 ${foot ? `<p style="margin:14px 0 0;font-size:12px;color:#6B7489">${foot}</p>` : ''}

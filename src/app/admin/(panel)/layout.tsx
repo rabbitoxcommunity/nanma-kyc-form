@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { IconSprite } from '@/components/Icons';
 import { Drawer, NavProvider } from '@/components/cms/Chrome';
 import { ToastProvider } from '@/components/cms/Toast';
+import { ConfirmProvider } from '@/components/ui/Confirm';
 import { currentAdmin } from '@/lib/server/session';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (!admin) redirect('/admin/login');
   return (
     <ToastProvider>
+      <ConfirmProvider>
       <NavProvider>
         <IconSprite />
         <div className="shell">
@@ -20,6 +22,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           {children}
         </div>
       </NavProvider>
+      </ConfirmProvider>
     </ToastProvider>
   );
 }
