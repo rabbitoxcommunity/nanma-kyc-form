@@ -225,14 +225,24 @@ const { MongoClient } = require('mongodb');
 JS
 }
 
-# A separate MongoDB just for this app on 127.0.0.1:27018, with its own data folder.
+# A separate MongoDB just for this app on 127.0.0.1 (port 27117 or the next free one), with its own data folder.
 # The existing MongoDB on 27017 and its databases are not touched.
 private_mongo() {
-  local KDATA=/var/lib/mongodb-kyc KCONF=/etc/mongod-kyc.conf MUSER=mongodb
+  local KDATA=/var/lib/mongodb-kyc KCONF=/etc/mongod-kyc.conf MUSER=mongodb KPORT
   id "$MUSER" >/dev/null 2>&1 || MUSER="$(stat -c %U /var/lib/mongodb 2>/dev/null || echo root)"
-  if [ -d "$KDATA" ] && ! grep -q ':27018/' "$APP_DIR/.env"; then
-    systemctl stop mongod-kyc 2>/dev/null || true; rm -rf "$KDATA"   # an earlier unfinished attempt; holds no data yet
+  # Never wipe an instance the app is already set up to use.
+  if [ -f "$KCONF" ]; then
+    local oldport; oldport="$(awk '/port:/{print $2}' "$KCONF")"
+    grep -q "^MONGODB_URI=.*127.0.0.1:$oldport/" "$APP_DIR/.env" && die "the app's own MongoDB (port $oldport) is set up but refused the login. Not touching it; tell Claude."
   fi
+  # Clear any unfinished attempt from an earlier run (it holds no app data yet).
+  systemctl stop mongod-kyc 2>/dev/null || true
+  pkill -f "mongod --config $KCONF" 2>/dev/null || true; sleep 1
+  rm -rf "$KDATA"
+  # Pick a port nothing else uses. (27018 is often taken by another MongoDB already.)
+  KPORT=""
+  for p in 27117 27118 27119 27120 27121; do ss -ltnH "sport = :$p" | grep -q . || { KPORT=$p; break; }; done
+  [ -n "$KPORT" ] || die "no free port found for the app's MongoDB (tried 27117-27121)."
   install -d -o "$MUSER" -g "$MUSER" -m 750 "$KDATA" /var/log/mongodb
   write_kconf() { # write_kconf enabled|disabled
     cat > "$KCONF" <<CONF
@@ -246,7 +256,7 @@ systemLog:
   path: /var/log/mongodb/mongod-kyc.log
   logAppend: true
 net:
-  port: 27018
+  port: $KPORT
   bindIp: 127.0.0.1
 security:
   authorization: $1
@@ -256,7 +266,7 @@ CONF
   }
   cat > /etc/systemd/system/mongod-kyc.service <<UNIT
 [Unit]
-Description=MongoDB for the Nanma KYC app (port 27018)
+Description=MongoDB for the Nanma KYC app
 After=network-online.target
 
 [Service]
@@ -269,18 +279,25 @@ LimitNOFILE=64000
 [Install]
 WantedBy=multi-user.target
 UNIT
-  wait_kyc_mongo() {
-    for i in $(seq 1 30); do ss -ltnH 'sport = :27018' | grep -q . && return 0; sleep 1; done
-    die "the app's MongoDB did not start. See: journalctl -u mongod-kyc -n 50"
+  start_kyc_mongo() { # restarts the service and checks that OUR process is the one listening
+    systemctl restart mongod-kyc
+    local pid=""
+    for i in $(seq 1 40); do
+      pid="$(systemctl show -p MainPID --value mongod-kyc)"
+      [ "$pid" != 0 ] && ss -ltnpH "sport = :$KPORT" | grep -q "pid=$pid," && return 0
+      sleep 1
+    done
+    journalctl -u mongod-kyc -n 20 --no-pager; tail -5 /var/log/mongodb/mongod-kyc.log 2>/dev/null
+    die "the app's MongoDB did not start on port $KPORT (details above)."
   }
-  # Start it briefly without passwords (it only listens on 127.0.0.1 and holds nothing yet),
+  # Start it briefly without passwords (only reachable from this server, and empty),
   # create the app's user, then switch passwords on and restart.
-  systemctl daemon-reload
-  write_kconf disabled; systemctl enable mongod-kyc >/dev/null 2>&1; systemctl restart mongod-kyc; wait_kyc_mongo
-  make_app_user "mongodb://127.0.0.1:27018/" "" "" "" || die "couldn't create the database user (see the message above)."
-  write_kconf enabled; systemctl restart mongod-kyc; sleep 2; wait_kyc_mongo
-  set_env MONGODB_URI "mongodb://nanma_kyc:$NEW_PW@127.0.0.1:27018/nanma_kyc?authSource=nanma_kyc"
-  ok "Separate MongoDB for the app running on 127.0.0.1:27018 with its password on"
+  systemctl daemon-reload; systemctl enable mongod-kyc >/dev/null 2>&1
+  write_kconf disabled; start_kyc_mongo
+  make_app_user "mongodb://127.0.0.1:$KPORT/" "" "" "" || die "couldn't create the database user (see the message above)."
+  write_kconf enabled; start_kyc_mongo
+  set_env MONGODB_URI "mongodb://nanma_kyc:$NEW_PW@127.0.0.1:$KPORT/nanma_kyc?authSource=nanma_kyc"
+  ok "Separate MongoDB for the app running on 127.0.0.1:$KPORT with its password on"
 }
 
 if [ "$state" = AUTH ]; then
