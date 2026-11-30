@@ -137,7 +137,7 @@ fi
 systemctl enable --now mongod >/dev/null 2>&1
 for i in $(seq 1 30); do ss -ltnH 'sport = :27017' | grep -q . && break; sleep 1; done
 ss -ltnH 'sport = :27017' | grep -q . || die "MongoDB did not start. See: journalctl -u mongod -n 50"
-ss -ltnH 'sport = :27017' | awk '{print $4}' | grep -qv '^127.0.0.1:' && warn "MongoDB is listening beyond 127.0.0.1. Check /etc/mongod.conf (bindIp)."
+ss -ltnH 'sport = :27017' | awk '{print $4}' | grep -qvE '^(127\.0\.0\.1|\[::1\]):' && warn "MongoDB is listening beyond 127.0.0.1. Check /etc/mongod.conf (bindIp)."
 ok "MongoDB $(mongod --version | awk '/db version/{print $3}') on 127.0.0.1"
 
 # ---------------------------------------------------------------- 4. the app
@@ -201,25 +201,20 @@ const { MongoClient } = require('mongodb');
 JS
 }
 state="$(db_state)"
-if [ "$state" = AUTH ]; then
-  warn "MongoDB on this server already has passwords switched on (your other sites use it)."
-  echo "    The app gets its own database (nanma_kyc) and its own MongoDB user that can only use that database."
-  echo "    To create that user, type a MongoDB admin login that already exists on this server (the one you"
-  echo "    set up for MongoDB, often called admin or root). It is used once here and not saved."
-  ask MADMIN_USER "Existing MongoDB admin username"
-  ask_secret MADMIN_PASS "Its password"
-  ask MADMIN_DB "Database it belongs to" "admin"
+make_app_user() { # make_app_user URI [ADMIN_USER ADMIN_PASS ADMIN_DB]  -> creates/updates nanma_kyc user, password in $NEW_PW
   NEW_PW="$(openssl rand -hex 24)"
-  MADMIN_USER="$MADMIN_USER" MADMIN_PASS="$MADMIN_PASS" MADMIN_DB="$MADMIN_DB" NEW_PW="$NEW_PW" run_mongo_js user <<'JS' || die "couldn't create the database user (see the message above)."
+  M_URI="$1" MADMIN_USER="${2:-}" MADMIN_PASS="${3:-}" MADMIN_DB="${4:-admin}" NEW_PW="$NEW_PW" run_mongo_js user <<'JS'
 const { MongoClient } = require('mongodb');
 (async () => {
-  const c = new MongoClient('mongodb://127.0.0.1:27017/', { serverSelectionTimeoutMS: 8000,
-    auth: { username: process.env.MADMIN_USER, password: process.env.MADMIN_PASS }, authSource: process.env.MADMIN_DB });
+  const opts = { serverSelectionTimeoutMS: 15000 };
+  if (process.env.MADMIN_USER) Object.assign(opts, { auth: { username: process.env.MADMIN_USER, password: process.env.MADMIN_PASS }, authSource: process.env.MADMIN_DB });
+  const c = new MongoClient(process.env.M_URI, opts);
   try {
     await c.connect();
     const db = c.db('nanma_kyc');
     const roles = [{ role: 'readWrite', db: 'nanma_kyc' }];
-    const have = await db.command({ usersInfo: 'nanma_kyc' });
+    // Without a login (fresh private MongoDB) only createUser is allowed, so don't look first.
+    const have = process.env.MADMIN_USER ? await db.command({ usersInfo: 'nanma_kyc' }) : { users: [] };
     if (have.users.length) await db.command({ updateUser: 'nanma_kyc', pwd: process.env.NEW_PW, roles });
     else await db.command({ createUser: 'nanma_kyc', pwd: process.env.NEW_PW, roles });
     console.log('    ✓ MongoDB user nanma_kyc ready (access to the nanma_kyc database only)');
@@ -229,8 +224,75 @@ const { MongoClient } = require('mongodb');
   } finally { await c.close().catch(() => {}); }
 })();
 JS
-  unset MADMIN_PASS
-  set_env MONGODB_URI "mongodb://nanma_kyc:$NEW_PW@127.0.0.1:27017/nanma_kyc?authSource=nanma_kyc"
+}
+
+# A separate MongoDB just for this app on 127.0.0.1:27018, with its own data folder.
+# The existing MongoDB on 27017 and its databases are not touched.
+private_mongo() {
+  local KDATA=/var/lib/mongodb-kyc KCONF=/etc/mongod-kyc.conf MUSER=mongodb
+  id "$MUSER" >/dev/null 2>&1 || MUSER="$(stat -c %U /var/lib/mongodb 2>/dev/null || echo root)"
+  if [ -d "$KDATA" ] && ! grep -q ':27018/' "$APP_DIR/.env"; then
+    systemctl stop mongod-kyc 2>/dev/null || true; rm -rf "$KDATA"   # an earlier unfinished attempt; holds no data yet
+  fi
+  install -d -o "$MUSER" -g "$MUSER" -m 750 "$KDATA" /var/log/mongodb
+  cat > "$KCONF" <<CONF
+storage:
+  dbPath: $KDATA
+  wiredTiger:
+    engineConfig:
+      cacheSizeGB: 0.25
+systemLog:
+  destination: file
+  path: /var/log/mongodb/mongod-kyc.log
+  logAppend: true
+net:
+  port: 27018
+  bindIp: 127.0.0.1
+security:
+  authorization: enabled
+processManagement:
+  timeZoneInfo: /usr/share/zoneinfo
+CONF
+  cat > /etc/systemd/system/mongod-kyc.service <<UNIT
+[Unit]
+Description=MongoDB for the Nanma KYC app (port 27018)
+After=network-online.target
+
+[Service]
+User=$MUSER
+Group=$MUSER
+ExecStart=$(command -v mongod) --config $KCONF
+Restart=on-failure
+LimitNOFILE=64000
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload; systemctl enable --now mongod-kyc >/dev/null 2>&1
+  for i in $(seq 1 30); do ss -ltnH 'sport = :27018' | grep -q . && break; sleep 1; done
+  ss -ltnH 'sport = :27018' | grep -q . || die "the app's MongoDB did not start. See: journalctl -u mongod-kyc -n 50"
+  ok "Separate MongoDB for the app running on 127.0.0.1:27018"
+  # With no users yet, MongoDB lets a local connection create the first one.
+  make_app_user "mongodb://127.0.0.1:27018/" || die "couldn't create the database user (see the message above)."
+  set_env MONGODB_URI "mongodb://nanma_kyc:$NEW_PW@127.0.0.1:27018/nanma_kyc?authSource=nanma_kyc"
+}
+
+if [ "$state" = AUTH ]; then
+  warn "MongoDB on this server already has passwords switched on (your other sites use it)."
+  echo "    The app gets its own database and MongoDB user. If you know an existing MongoDB admin login"
+  echo "    (often admin or root), type it and the app's database goes in the existing MongoDB."
+  echo "    If you don't know it, just press Enter: the app gets its own separate MongoDB instead,"
+  echo "    which doesn't touch the existing one. Either way the login isn't saved."
+  ask MADMIN_USER "Existing MongoDB admin username (Enter if you don't know it)"
+  if [ -n "$MADMIN_USER" ]; then
+    ask_secret MADMIN_PASS "Its password"
+    ask MADMIN_DB "Database it belongs to" "admin"
+    make_app_user "mongodb://127.0.0.1:27017/" "$MADMIN_USER" "$MADMIN_PASS" "$MADMIN_DB" || die "couldn't create the database user (see the message above). Run again and press Enter at the username to use a separate MongoDB."
+    unset MADMIN_PASS
+    set_env MONGODB_URI "mongodb://nanma_kyc:$NEW_PW@127.0.0.1:27017/nanma_kyc?authSource=nanma_kyc"
+  else
+    private_mongo
+  fi
   chown "$APP_USER:$APP_USER" "$APP_DIR/.env"; chmod 600 "$APP_DIR/.env"
   state="$(db_state)"
 fi
