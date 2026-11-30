@@ -27,10 +27,11 @@ export async function middleware(req: NextRequest) {
   const adminArea = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/');
   if (adminArea && !PUBLIC_ADMIN.includes(pathname) && !(await isAdmin(req))) {
     if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 });
-    const url = req.nextUrl.clone();
-    url.pathname = '/admin/login';
-    url.search = '';
-    return NextResponse.redirect(url);
+    // Build the address from the request's own host. Behind nginx, req.nextUrl carries
+    // the internal address (localhost:3000), which the browser can't open.
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host;
+    const proto = (req.headers.get('x-forwarded-proto') || req.nextUrl.protocol.replace(':', '')).split(',')[0].trim();
+    return NextResponse.redirect(new URL('/admin/login', `${proto}://${host}`));
   }
   const res = NextResponse.next();
   if (pathname.startsWith('/i/') || adminArea) {
