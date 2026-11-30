@@ -76,7 +76,10 @@ ok "$DOMAIN points to this server ($dnsip)"
 # ---------------------------------------------------------------- 2. questions
 if [ "$FIRST_RUN" = 1 ]; then
   say "A few details (typed here, never shown or sent anywhere)"
-  ask ADMIN_EMAIL "Admin login email for the CMS"
+  ask ADMIN_EMAIL "Admin login email for the CMS (e.g. name@gmail.com)"
+  while ! [[ "$ADMIN_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]]; do
+    warn "That isn't an email address."; ask ADMIN_EMAIL "Admin login email for the CMS"
+  done
   while :; do
     ask_secret ADMIN_PASS "Admin password (8+ characters)"; ask_secret ADMIN_PASS2 "Type it again"
     [ "$ADMIN_PASS" = "$ADMIN_PASS2" ] && [ ${#ADMIN_PASS} -ge 8 ] && break; warn "They don't match or are too short. Try again."
@@ -87,9 +90,9 @@ else
 fi
 if [ "${SET_MAIL,,}" = y ]; then
   echo "    Email settings for sending invite links and OTP codes. Brevo: host smtp-relay.brevo.com, port 587,"
-  echo "    user = the SMTP login shown in Brevo, password = an SMTP key. Leave the host empty to skip for now."
-  ask SMTP_HOST "SMTP host" "smtp-relay.brevo.com"
-  if [ -n "$SMTP_HOST" ] && [ "$SMTP_HOST" != "-" ]; then
+  echo "    user = the SMTP login shown in Brevo, password = an SMTP key. Just press Enter to skip for now."
+  ask SMTP_HOST "SMTP host (Enter to skip)"
+  if [ -n "$SMTP_HOST" ]; then
     ask SMTP_PORT "SMTP port" "587"
     SMTP_SECURE=false; [ "$SMTP_PORT" = 465 ] && SMTP_SECURE=true
     ask SMTP_USER "SMTP user"
