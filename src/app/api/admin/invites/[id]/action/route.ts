@@ -24,6 +24,8 @@ export const POST = route<Ctx>(async (req, { params }) => {
       // An expired or revoked link gets a fresh validity period.
       const expiresAt = st === 'exp' || st === 'rev' ? new Date(Date.now() + s.defaultValidityDays * 86400_000) : undefined;
       if (st === 'rev') inv!.revokedAt = undefined;
+      // A new link starts unlocked, so the investor can open it on any device once.
+      inv!.deviceHash = undefined; inv!.deviceLockedAt = undefined;
       await issueLink(inv!, { reminder: b.action === 'remind', expiresAt });
       await logEvent(inv!._id, 'invited', b.action === 'remind' ? `Reminder sent to ${inv!.name}` : `New link sent to ${inv!.name}`);
       return json({ ok: true, message: b.action === 'remind' ? 'Reminder sent' : st === 'exp' || st === 'rev' ? 'New link sent' : 'Link sent again' });
@@ -35,6 +37,13 @@ export const POST = route<Ctx>(async (req, { params }) => {
       await inv!.save();
       await logEvent(inv!._id, 'extended', `Link for ${inv!.name} extended by 7 days`);
       return json({ ok: true, message: 'Link extended by 7 days' });
+    }
+    case 'resetdevice': {
+      if (done) fail(400, 'This investor has already submitted.');
+      inv!.deviceHash = undefined; inv!.deviceLockedAt = undefined;
+      await inv!.save();
+      await logEvent(inv!._id, 'device-reset', `Device lock for ${inv!.name}'s link reset`);
+      return json({ ok: true, message: 'Device reset. The link will lock to the next device that verifies.' });
     }
     case 'revoke': {
       if (done) fail(400, 'This investor has already submitted.');

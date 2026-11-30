@@ -113,10 +113,11 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
           <div className="stack">
             {aside}
             <div className="card pad"><p className="ptitle"><I id="link" />Link</p>
-              <dl className="kv"><dt>Status</dt><dd>{done ? 'Closed after submit' : st === 'exp' ? 'Expired' : st === 'rev' ? 'Revoked' : 'Open'}</dd><dt>Expires</dt><dd>{fmtDateTime(inv.expiresAt)}</dd><dt>Use</dt><dd>One investor only</dd>{inv.reference ? <><dt>Reference</dt><dd>{inv.reference}</dd></> : null}</dl>
+              <dl className="kv"><dt>Status</dt><dd>{done ? 'Closed after submit' : st === 'exp' ? 'Expired' : st === 'rev' ? 'Revoked' : 'Open'}</dd><dt>Expires</dt><dd>{fmtDateTime(inv.expiresAt)}</dd><dt>Use</dt><dd>One investor, one device</dd><dt>Device</dt><dd>{inv.deviceHash ? `Locked ${fmtDateTime(inv.deviceLockedAt)}` : 'Not locked yet'}</dd>{inv.reference ? <><dt>Reference</dt><dd>{inv.reference}</dd></> : null}</dl>
               {!done ? <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
                 <ActionButton id={id} action="resend" name={inv.name}><I id="send" />{st === 'exp' || st === 'rev' ? 'Send new link' : 'Resend link'}</ActionButton>
                 {st !== 'rev' ? <ActionButton id={id} action="extend" name={inv.name}><I id="cal" />Extend 7 days</ActionButton> : null}
+                {inv.deviceHash && st !== 'rev' ? <ActionButton id={id} action="resetdevice" name={inv.name}><I id="shield" />Reset device</ActionButton> : null}
                 {st !== 'rev' ? <ActionButton id={id} action="revoke" name={inv.name}><I id="lock" />Revoke link</ActionButton> : null}
               </div> : null}
             </div>

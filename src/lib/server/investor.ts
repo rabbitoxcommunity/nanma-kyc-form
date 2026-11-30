@@ -1,6 +1,6 @@
 import 'server-only';
 import { fail } from './api';
-import { loadInvite } from './session';
+import { deviceAllowed, loadInvite } from './session';
 import { hashOtp, newOtp, safeEqual } from './crypto';
 import { otpMail } from './mail';
 import { limit, clientIp } from './rate-limit';
@@ -21,9 +21,12 @@ export async function openInvite(token: string, opts: { session?: boolean; allow
   if (st === 'rev') fail(404, "This link isn't valid.");
   if (st === 'done' && !opts.allowSubmitted) fail(409, 'This application has already been submitted.');
   if (st === 'exp') fail(410, 'This link has expired. Please ask the LLP for a new one.');
+  if (!(await deviceAllowed(inv))) fail(423, DEVICE_IN_USE);
   if (r.error === 'session') fail(401, 'Your session ended. Please verify your email again.');
   return { invite: inv as InviteHydrated, tokenHash: r.tokenHash! };
 }
+
+export const DEVICE_IN_USE = 'This link is already in use on another device. If that was you, continue on that device, or ask Nanma Mall Thodupuzha LLP to reset the link.';
 
 const OTP_TTL = 10 * 60_000;
 const RESEND_GAP = 45_000;

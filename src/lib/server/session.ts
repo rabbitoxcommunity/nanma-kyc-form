@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { SignJWT, jwtVerify } from 'jose';
+import { createHash, randomBytes } from 'crypto';
 import { env } from './env';
 import { db } from './db';
 import { Admin, Invite } from './models';
@@ -35,6 +36,33 @@ export async function currentAdmin() {
   const a = await Admin.findById(p.sub).lean();
   if (!a || a.sessionVersion !== p.v) return null;
   return a;
+}
+
+/* ---------- investor device ---------- */
+// A long-lived random id for this browser. An invite is locked to the first browser that verifies it.
+export const DEVICE_COOKIE = 'nk_dev';
+const hashDevice = (id: string) => createHash('sha256').update(`dev:${id}`).digest('hex');
+
+/** The hash of this browser's device id, or '' if it has none yet. Safe to call while rendering a page. */
+export async function currentDeviceHash() {
+  const v = (await cookies()).get(DEVICE_COOKIE)?.value;
+  return v && /^[A-Za-z0-9_-]{20,64}$/.test(v) ? hashDevice(v) : '';
+}
+
+/** Like currentDeviceHash, but gives the browser an id first if it has none. Only in route handlers. */
+export async function ensureDeviceHash() {
+  const jar = await cookies();
+  let v = jar.get(DEVICE_COOKIE)?.value;
+  if (!v || !/^[A-Za-z0-9_-]{20,64}$/.test(v)) {
+    v = randomBytes(24).toString('base64url');
+    jar.set(DEVICE_COOKIE, v, { httpOnly: true, secure: env.secureCookies, sameSite: 'lax', path: '/', maxAge: 365 * 86400 });
+  }
+  return hashDevice(v);
+}
+
+/** True when the invite isn't locked yet, or is locked to this browser. */
+export async function deviceAllowed(inv: { deviceHash?: string | null }) {
+  return !inv.deviceHash || inv.deviceHash === (await currentDeviceHash());
 }
 
 /* ---------- investor ---------- */

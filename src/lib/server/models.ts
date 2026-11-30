@@ -43,6 +43,9 @@ const InviteSchema = new Schema({
   revokedAt: Date,
   emailVerifiedAt: Date,
   lastVerifiedAt: Date,
+  // The browser that first verified this link. Other browsers are turned away until the admin resets it.
+  deviceHash: String,
+  deviceLockedAt: Date,
   step: { type: Number, default: 0 },
   data: { type: Schema.Types.Mixed, default: {} },
   files: { type: [FileSchema], default: [] },
