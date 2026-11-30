@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# One-step install and update for the Nanma investor KYC app on an Ubuntu VPS.
+#
+# First install (as root, on the VPS):
+#   curl -fsSL https://raw.githubusercontent.com/rabbitoxcommunity/nanma-kyc-form/claude/project-thread-novwqr/deploy/install.sh -o install.sh && bash install.sh
+#
+# Run it again any time to pull the latest code, rebuild and restart. Your .env,
+# database and uploaded files are kept. It asks before changing email settings.
+#
+# What it does, and what it leaves alone:
+# - Checks the server first and stops if port 3000 or the domain is already used by something else.
+# - Installs only what is missing: Node.js 20, nginx, PM2, MongoDB 8 (bound to 127.0.0.1), certbot.
+# - Adds one nginx site for the domain. Other nginx sites are not touched.
+# - Runs the app as its own user (nanmakyc) under PM2, started on boot.
+# - Does not enable or change the firewall.
+set -euo pipefail
+
+DOMAIN="${DOMAIN:-kyc.nanmaconstruct.com}"
+REPO="${REPO:-https://github.com/rabbitoxcommunity/nanma-kyc-form.git}"
+BRANCH="${BRANCH:-claude/project-thread-novwqr}"
+APP_DIR=/var/www/nanma-kyc
+DATA_DIR=/var/lib/nanma-kyc
+BACKUP_DIR=/var/backups/nanma-kyc
+APP_USER=nanmakyc
+PORT=3000
+
+say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+ok()   { printf '    \033[32m✓\033[0m %s\n' "$*"; }
+warn() { printf '    \033[33m!\033[0m %s\n' "$*"; }
+die()  { printf '\n\033[1;31mStopped: %s\033[0m\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "run this as root (or with sudo)."
+. /etc/os-release
+[ "${ID:-}" = "ubuntu" ] || die "this script is for Ubuntu; this server is ${PRETTY_NAME:-unknown}."
+export DEBIAN_FRONTEND=noninteractive
+
+# Values typed into .env must not contain characters that .env files treat specially.
+safe_value() { case "$1" in *'"'*|*'$'*|*'\'*|*'`'*) return 1;; esac; return 0; }
+ask() { # ask VAR "Question" [default]
+  local v; read -r -p "    $2${3:+ [$3]}: " v </dev/tty; v="${v:-${3:-}}"
+  while ! safe_value "$v"; do read -r -p "    Please avoid \" \$ \\ and \` characters. $2: " v </dev/tty; done
+  printf -v "$1" '%s' "$v"
+}
+ask_secret() { # ask_secret VAR "Question"
+  local v; read -r -s -p "    $2: " v </dev/tty; echo
+  while ! safe_value "$v"; do read -r -s -p "    Please avoid \" \$ \\ and \` characters. $2: " v </dev/tty; echo; done
+  printf -v "$1" '%s' "$v"
+}
+
+# ---------------------------------------------------------------- 1. look first
+say "Checking the server ($PRETTY_NAME, $(nproc) CPU, $(free -m | awk '/Mem:/{print $2}') MB RAM)"
+FIRST_RUN=1; [ -f "$APP_DIR/.env" ] && FIRST_RUN=0
+
+port_owner() { ss -ltnpH "sport = :$1" 2>/dev/null | sed -n 's/.*users:((\"\([^"]*\)".*/\1/p' | head -1; }
+P3000="$(port_owner $PORT)"; P80="$(port_owner 80)"; P443="$(port_owner 443)"
+echo "    Port 80: ${P80:-free}   Port 443: ${P443:-free}   Port $PORT: ${P3000:-free}"
+for p in "$P80" "$P443"; do
+  [ -z "$p" ] || [ "$p" = "nginx" ] || die "port 80/443 is used by '$p', not nginx. Another web server or panel is running; tell Claude what it is before continuing."
+done
+if [ -n "$P3000" ] && [ "$FIRST_RUN" = 1 ]; then
+  die "port $PORT is already used by '$P3000'. Tell Claude, and it will pick another port."
+fi
+if [ -d /etc/nginx/sites-enabled ]; then
+  others="$(grep -lsr "server_name[^;]*\b$DOMAIN\b" /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ | grep -v '/nanma-kyc$' || true)"
+  [ -z "$others" ] || die "another nginx site already uses $DOMAIN: $others"
+  existing="$(ls /etc/nginx/sites-enabled/ 2>/dev/null | grep -v '^nanma-kyc$' | tr '\n' ' ')"
+  [ -z "$existing" ] || ok "Existing nginx sites (left as they are): $existing"
+fi
+grep -qw avx /proc/cpuinfo || die "this CPU has no AVX, which MongoDB 5+ needs."
+myip="$(curl -fsS4 --max-time 8 https://api.ipify.org || true)"
+dnsip="$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}')"
+[ -n "$dnsip" ] || die "$DOMAIN does not resolve yet."
+[ -z "$myip" ] || [ "$myip" = "$dnsip" ] || die "$DOMAIN points to $dnsip, but this server is $myip."
+ok "$DOMAIN points to this server ($dnsip)"
+
+# ---------------------------------------------------------------- 2. questions
+if [ "$FIRST_RUN" = 1 ]; then
+  say "A few details (typed here, never shown or sent anywhere)"
+  ask ADMIN_EMAIL "Admin login email for the CMS"
+  while :; do
+    ask_secret ADMIN_PASS "Admin password (8+ characters)"; ask_secret ADMIN_PASS2 "Type it again"
+    [ "$ADMIN_PASS" = "$ADMIN_PASS2" ] && [ ${#ADMIN_PASS} -ge 8 ] && break; warn "They don't match or are too short. Try again."
+  done
+  SET_MAIL=y
+else
+  read -r -p "    Change the email (SMTP) settings? [y/N]: " SET_MAIL </dev/tty; SET_MAIL="${SET_MAIL:-n}"
+fi
+if [ "${SET_MAIL,,}" = y ]; then
+  echo "    Email settings for sending invite links and OTP codes. Brevo: host smtp-relay.brevo.com, port 587,"
+  echo "    user = the SMTP login shown in Brevo, password = an SMTP key. Leave the host empty to skip for now."
+  ask SMTP_HOST "SMTP host" "smtp-relay.brevo.com"
+  if [ -n "$SMTP_HOST" ] && [ "$SMTP_HOST" != "-" ]; then
+    ask SMTP_PORT "SMTP port" "587"
+    SMTP_SECURE=false; [ "$SMTP_PORT" = 465 ] && SMTP_SECURE=true
+    ask SMTP_USER "SMTP user"
+    ask_secret SMTP_PASS "SMTP password / key"
+    ask MAIL_FROM_ADDR "Send emails from (a sender address verified in Brevo)"
+  else
+    SMTP_HOST=""; SMTP_PORT=587; SMTP_SECURE=false; SMTP_USER=""; SMTP_PASS=""; MAIL_FROM_ADDR="${ADMIN_EMAIL:-kyc@nanmaconstruct.com}"
+    warn "Skipped. Emails won't send until you run this script again and add them."
+  fi
+fi
+
+# ---------------------------------------------------------------- 3. packages
+say "Installing what's missing"
+need_apt=()
+command -v nginx   >/dev/null || need_apt+=(nginx)
+command -v git     >/dev/null || need_apt+=(git)
+command -v certbot >/dev/null || need_apt+=(certbot python3-certbot-nginx)
+dpkg -s python3-certbot-nginx >/dev/null 2>&1 || need_apt+=(python3-certbot-nginx)
+command -v gpg     >/dev/null || need_apt+=(gnupg)
+apt-get update -qq
+[ ${#need_apt[@]} -eq 0 ] || apt-get install -y -qq "${need_apt[@]}"
+
+node_major="$(node -v 2>/dev/null | sed 's/^v\([0-9]*\).*/\1/' || true)"
+if [ -z "$node_major" ] || [ "$node_major" -lt 20 ]; then
+  [ -z "$node_major" ] || warn "Node.js $node_major is too old; upgrading to 20."
+  curl -fsSL https://deb.nodesource.com/setup_20.x | bash - >/dev/null
+  apt-get install -y -qq nodejs
+fi
+ok "Node.js $(node -v)"
+command -v pm2 >/dev/null || npm install -g pm2@latest --silent
+ok "PM2 $(pm2 -v 2>/dev/null | tail -1)"
+
+if ! command -v mongod >/dev/null; then
+  codename="$VERSION_CODENAME"; case "$codename" in jammy|noble) ;; *) codename=jammy;; esac
+  curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | gpg --dearmor --yes -o /usr/share/keyrings/mongodb-server-8.0.gpg
+  echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu $codename/mongodb-org/8.0 multiverse" > /etc/apt/sources.list.d/mongodb-org-8.0.list
+  apt-get update -qq && apt-get install -y -qq mongodb-org mongodb-database-tools
+fi
+systemctl enable --now mongod >/dev/null 2>&1
+for i in $(seq 1 30); do ss -ltnH 'sport = :27017' | grep -q . && break; sleep 1; done
+ss -ltnH 'sport = :27017' | grep -q . || die "MongoDB did not start. See: journalctl -u mongod -n 50"
+ss -ltnH 'sport = :27017' | awk '{print $4}' | grep -qv '^127.0.0.1:' && warn "MongoDB is listening beyond 127.0.0.1. Check /etc/mongod.conf (bindIp)."
+ok "MongoDB $(mongod --version | awk '/db version/{print $3}') on 127.0.0.1"
+
+# ---------------------------------------------------------------- 4. the app
+say "Getting the app"
+id "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir /home/$APP_USER --shell /bin/bash "$APP_USER"
+install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$DATA_DIR"
+install -d -o "$APP_USER" -g "$APP_USER" -m 700 "$BACKUP_DIR"
+install -d -o "$APP_USER" -g "$APP_USER" -m 755 "$APP_DIR"
+as_app() { su - "$APP_USER" -c "cd $APP_DIR && $*"; }
+if [ -d "$APP_DIR/.git" ]; then
+  as_app "git fetch -q origin $BRANCH && git checkout -q -B $BRANCH FETCH_HEAD"
+else
+  as_app "git clone -q --branch $BRANCH $REPO ."
+fi
+ok "Code at $(as_app 'git log -1 --format="%h %s"')"
+
+set_env() { # set_env KEY VALUE  (replaces or appends, value always double-quoted)
+  local f="$APP_DIR/.env"
+  if grep -q "^$1=" "$f"; then
+    local tmp; tmp="$(mktemp)"; awk -v k="$1" -v v="$2" 'BEGIN{FS=OFS="="} $1==k{print k "=\"" v "\""; next} {print}' "$f" > "$tmp"; cat "$tmp" > "$f"; rm -f "$tmp"
+  else printf '%s="%s"\n' "$1" "$2" >> "$f"; fi
+}
+if [ "$FIRST_RUN" = 1 ]; then
+  install -o "$APP_USER" -g "$APP_USER" -m 600 "$APP_DIR/.env.example" "$APP_DIR/.env"
+  set_env APP_URL "https://$DOMAIN"
+  set_env MONGODB_URI "mongodb://127.0.0.1:27017/nanma_kyc"
+  set_env SESSION_SECRET "$(openssl rand -hex 32)"
+  set_env STORAGE_DIR "$DATA_DIR"
+  set_env BACKUP_DIR "$BACKUP_DIR"
+  set_env MAIL_DEV_LOG "false"
+fi
+if [ "${SET_MAIL,,}" = y ]; then
+  set_env SMTP_HOST "$SMTP_HOST"; set_env SMTP_PORT "$SMTP_PORT"; set_env SMTP_SECURE "$SMTP_SECURE"
+  set_env SMTP_USER "$SMTP_USER"; set_env SMTP_PASS "$SMTP_PASS"
+  set_env MAIL_FROM "Nanma Mall Thodupuzha LLP <$MAIL_FROM_ADDR>"
+fi
+chown "$APP_USER:$APP_USER" "$APP_DIR/.env"; chmod 600 "$APP_DIR/.env"
+ok ".env ready (only $APP_USER can read it)"
+
+say "Installing packages and building (takes a few minutes)"
+as_app "npm ci --no-audit --no-fund --loglevel=error"
+as_app "NODE_OPTIONS=--max-old-space-size=2048 npm run build" > /tmp/nanma-kyc-build.log 2>&1 || { tail -40 /tmp/nanma-kyc-build.log; die "the build failed (full log: /tmp/nanma-kyc-build.log)."; }
+ok "Built"
+
+if [ "$FIRST_RUN" = 1 ]; then
+  ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASS="$ADMIN_PASS" su "$APP_USER" -c "cd $APP_DIR && node scripts/create-admin.mjs \"\$ADMIN_EMAIL\" \"\$ADMIN_PASS\""
+  unset ADMIN_PASS ADMIN_PASS2
+fi
+
+say "Starting the app with PM2"
+if as_app "pm2 describe nanma-kyc" >/dev/null 2>&1; then as_app "pm2 restart nanma-kyc --update-env >/dev/null"
+else as_app "pm2 start ecosystem.config.cjs >/dev/null"; fi
+as_app "pm2 save >/dev/null"
+[ -f /etc/systemd/system/pm2-$APP_USER.service ] || env PATH="$PATH" pm2 startup systemd -u "$APP_USER" --hp "/home/$APP_USER" >/dev/null
+for i in $(seq 1 30); do curl -fsS -o /dev/null "http://127.0.0.1:$PORT/admin/login" && break; sleep 1; done
+curl -fsS -o /dev/null "http://127.0.0.1:$PORT/admin/login" || { as_app "pm2 logs nanma-kyc --lines 40 --nostream"; die "the app did not start."; }
+ok "App running on 127.0.0.1:$PORT and set to start after a reboot"
+
+# ---------------------------------------------------------------- 5. nginx + SSL
+say "Web server and SSL for $DOMAIN"
+SITE=/etc/nginx/sites-available/nanma-kyc
+if [ ! -f "$SITE" ]; then
+  sed "s/kyc.example.com/$DOMAIN/" "$APP_DIR/deploy/nginx.conf" > "$SITE"
+  ln -sf "$SITE" /etc/nginx/sites-enabled/nanma-kyc
+fi
+nginx -t >/dev/null 2>&1 || { nginx -t; die "nginx config test failed."; }
+systemctl enable --now nginx >/dev/null 2>&1; systemctl reload nginx
+if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
+  CERT_EMAIL="${ADMIN_EMAIL:-}"
+  if [ -n "$CERT_EMAIL" ]; then certbot --nginx -d "$DOMAIN" --redirect --non-interactive --agree-tos -m "$CERT_EMAIL"
+  else certbot --nginx -d "$DOMAIN" --redirect --non-interactive --agree-tos --register-unsafely-without-email; fi
+else
+  certbot install --nginx --cert-name "$DOMAIN" --redirect --non-interactive >/dev/null 2>&1 || true
+fi
+systemctl reload nginx
+code="$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/admin/login" || true)"
+[ "$code" = 200 ] && ok "https://$DOMAIN is live" || warn "https://$DOMAIN answered $code; check 'nginx -t' and 'pm2 logs'."
+
+if command -v ufw >/dev/null && ufw status | grep -q 'Status: active'; then
+  ufw allow 'Nginx Full' >/dev/null && ok "Firewall: allowed web traffic (ports 80, 443)"
+fi
+
+say "Done"
+echo "    CMS:      https://$DOMAIN/admin"
+echo "    Logs:     su - $APP_USER -c 'pm2 logs nanma-kyc'"
+echo "    Update:   bash install.sh   (run again, same command)"
+grep -q '^SMTP_HOST=""' "$APP_DIR/.env" && warn "Email is not set up yet, so invites and OTP codes won't send. Run this script again when you have SMTP details."
+echo "    Backups are not scheduled yet. See 'Backups' in $APP_DIR/README.md."
