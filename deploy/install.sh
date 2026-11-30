@@ -213,13 +213,12 @@ const { MongoClient } = require('mongodb');
     await c.connect();
     const db = c.db('nanma_kyc');
     const roles = [{ role: 'readWrite', db: 'nanma_kyc' }];
-    // Without a login (fresh private MongoDB) only createUser is allowed, so don't look first.
-    const have = process.env.MADMIN_USER ? await db.command({ usersInfo: 'nanma_kyc' }) : { users: [] };
+    const have = await db.command({ usersInfo: 'nanma_kyc' });
     if (have.users.length) await db.command({ updateUser: 'nanma_kyc', pwd: process.env.NEW_PW, roles });
     else await db.command({ createUser: 'nanma_kyc', pwd: process.env.NEW_PW, roles });
     console.log('    ✓ MongoDB user nanma_kyc ready (access to the nanma_kyc database only)');
   } catch (e) {
-    console.error('    ' + (/auth/i.test(e.message) ? 'That MongoDB login was refused. Check the username, password and database.' : e.message));
+    console.error('    ' + (process.env.MADMIN_USER && /auth/i.test(e.message) ? 'That MongoDB login was refused. Check the username, password and database. ' : '') + '(' + e.message + ')');
     process.exitCode = 1;
   } finally { await c.close().catch(() => {}); }
 })();
@@ -235,7 +234,8 @@ private_mongo() {
     systemctl stop mongod-kyc 2>/dev/null || true; rm -rf "$KDATA"   # an earlier unfinished attempt; holds no data yet
   fi
   install -d -o "$MUSER" -g "$MUSER" -m 750 "$KDATA" /var/log/mongodb
-  cat > "$KCONF" <<CONF
+  write_kconf() { # write_kconf enabled|disabled
+    cat > "$KCONF" <<CONF
 storage:
   dbPath: $KDATA
   wiredTiger:
@@ -249,10 +249,11 @@ net:
   port: 27018
   bindIp: 127.0.0.1
 security:
-  authorization: enabled
+  authorization: $1
 processManagement:
   timeZoneInfo: /usr/share/zoneinfo
 CONF
+  }
   cat > /etc/systemd/system/mongod-kyc.service <<UNIT
 [Unit]
 Description=MongoDB for the Nanma KYC app (port 27018)
@@ -268,13 +269,18 @@ LimitNOFILE=64000
 [Install]
 WantedBy=multi-user.target
 UNIT
-  systemctl daemon-reload; systemctl enable --now mongod-kyc >/dev/null 2>&1
-  for i in $(seq 1 30); do ss -ltnH 'sport = :27018' | grep -q . && break; sleep 1; done
-  ss -ltnH 'sport = :27018' | grep -q . || die "the app's MongoDB did not start. See: journalctl -u mongod-kyc -n 50"
-  ok "Separate MongoDB for the app running on 127.0.0.1:27018"
-  # With no users yet, MongoDB lets a local connection create the first one.
-  make_app_user "mongodb://127.0.0.1:27018/" || die "couldn't create the database user (see the message above)."
+  wait_kyc_mongo() {
+    for i in $(seq 1 30); do ss -ltnH 'sport = :27018' | grep -q . && return 0; sleep 1; done
+    die "the app's MongoDB did not start. See: journalctl -u mongod-kyc -n 50"
+  }
+  # Start it briefly without passwords (it only listens on 127.0.0.1 and holds nothing yet),
+  # create the app's user, then switch passwords on and restart.
+  systemctl daemon-reload
+  write_kconf disabled; systemctl enable mongod-kyc >/dev/null 2>&1; systemctl restart mongod-kyc; wait_kyc_mongo
+  make_app_user "mongodb://127.0.0.1:27018/" "" "" "" || die "couldn't create the database user (see the message above)."
+  write_kconf enabled; systemctl restart mongod-kyc; sleep 2; wait_kyc_mongo
   set_env MONGODB_URI "mongodb://nanma_kyc:$NEW_PW@127.0.0.1:27018/nanma_kyc?authSource=nanma_kyc"
+  ok "Separate MongoDB for the app running on 127.0.0.1:27018 with its password on"
 }
 
 if [ "$state" = AUTH ]; then
