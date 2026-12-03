@@ -34,10 +34,15 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
   const overview = done ? (
     <div className="pcols">
       <Kv icon="user" title="Investor" rows={[['Name', d.name], ['Category', cat], ['PAN', d.pan], ['Date of birth', d.dob ? fmtDate(d.dob) : ''], ['Email', inv.email], ['Mobile', d.mobile || inv.mobile], ['Address', d.address], ['Residence', residentialLabel(d.residentialStatus)]]} />
-      <Kv icon="bank" title="Contribution" rows={[['Amount', <span className="tnum" key="a">{inr(d.contribution)}</span>], ['PIUs', d.pius], ['Source of funds', (d.sources || []).map((s) => (s === 'Other' && d.sourceOther ? `Other (${d.sourceOther})` : s)).join(', ')], ['Nominee', d.nomineeName ? `${d.nomineeName}${d.nomineeRelation ? ` (${d.nomineeRelation})` : ''}` : '']]} />
-      <div className="panel"><p className="ptitle"><I id="pen" />Signature · {inv.signature?.method === 'typed' ? 'Typed name + OTP' : 'Drawn signature'}</p>
-        <div className="sig">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/admin/invites/${id}/signature`} alt={`Signature of ${d.signName || inv.name}`} style={{ maxHeight: 84, maxWidth: '90%' }} /></div>
-        <p className="muted" style={{ margin: '10px 0 0', fontSize: 12.5 }}>Signed {fmtDateTime(inv.signature?.signedAt)} at {d.place || '—'} by {d.signName} ({d.capacity}). Email verified by OTP.</p></div>
+      <Kv icon="bank" title="Contribution" rows={[['Amount', <span className="tnum" key="a">{inr(d.contribution)}</span>], ['PIUs', d.pius], ['Source of funds', (d.sources || []).map((s) => (s === 'Other' && d.sourceOther ? `Other (${d.sourceOther})` : s)).join(', ')], ['Nominee', d.nomineeName ? `${d.nomineeName}${d.nomineeRelation ? ` (${d.nomineeRelation})` : ''}` : ''], ['Nominee email', d.nomineeEmail], ['Nominee mobile', d.nomineeMobile]]} />
+      {inv.signature?.file ? (
+        <div className="panel"><p className="ptitle"><I id="pen" />Signature · {inv.signature?.method === 'typed' ? 'Typed name + OTP' : 'Drawn signature'}</p>
+          <div className="sig">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/admin/invites/${id}/signature`} alt={`Signature of ${d.signName || inv.name}`} style={{ maxHeight: 84, maxWidth: '90%' }} /></div>
+          <p className="muted" style={{ margin: '10px 0 0', fontSize: 12.5 }}>Signed {fmtDateTime(inv.signature?.signedAt)} at {d.place || '—'} by {d.signName} ({d.capacity}). Email verified by OTP.</p></div>
+      ) : (
+        <div className="panel"><p className="ptitle"><I id="pen" />Signature · By hand</p>
+          <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>Submitted {fmtDateTime(inv.signature?.signedAt || inv.submittedAt)} at {d.place || '—'} by {d.signName} ({d.capacity}). Email verified by OTP. The printed KYC form is to be signed by hand.</p></div>
+      )}
       <div className="panel"><p className="ptitle"><I id="shield" />Declarations</p>
         <ul className="docs">{DECLARATIONS.map((x) => <li key={x.key}><span className="ck"><I id="check" /></span><span>{x.short}</span></li>)}</ul></div>
     </div>
@@ -83,7 +88,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
       <div><span className="ico">PDF</span><b>Merged documents</b><small>{inv.files.length} files · {mb(inv.pdf?.docsSize)} · one PDF</small></div>
       <div>
         <a className="btn gold" href={`/api/admin/invites/${id}/pdf/docs`} target="_blank" rel="noopener" style={{ width: '100%' }}><I id="stack" />Open PDF</a>
-        <a className="btn" href={`/api/admin/invites/${id}/pdf/kyc`} target="_blank" rel="noopener" style={{ background: 'rgba(255,255,255,.1)', color: '#fff', marginTop: 8, width: '100%' }}><I id="file" />Signed KYC form</a>
+        <a className="btn" href={`/api/admin/invites/${id}/pdf/kyc`} target="_blank" rel="noopener" style={{ background: 'rgba(255,255,255,.1)', color: '#fff', marginTop: 8, width: '100%' }}><I id="file" />KYC form</a>
       </div>
     </div>
   ) : <div className="card pad"><p className="ptitle"><I id="stack" />Documents PDF</p><p className="muted" style={{ margin: 0 }}>The merged PDF appears here once the investor submits.</p></div>;

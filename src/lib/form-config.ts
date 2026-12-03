@@ -30,15 +30,24 @@ export const RESIDENTIAL = [
   { key: 'oci', label: 'OCI' },
   { key: 'entity', label: 'Entity' },
 ] as const;
+/** NRI / OCI investors can only be NRI or OCI. */
+export const residentialFor = (category?: string) =>
+  category === 'nri' ? RESIDENTIAL.filter((r) => r.key === 'nri' || r.key === 'oci') : [...RESIDENTIAL];
+/** An NRI invite only offers Individual and NRI / OCI; other invites offer every category. */
+export const categoriesFor = (preset?: string) => (preset === 'nri' ? CATEGORIES.filter((c) => c.key === 'ind' || c.key === 'nri') : CATEGORIES);
 export const residentialLabel = (k?: string) =>
   k === 'entity' ? 'Not applicable – Entity' : RESIDENTIAL.find((r) => r.key === k)?.label ?? '—';
 
-export const SOURCES = ['Salary / savings', 'Business income', 'Sale of property', 'Investments', 'Inheritance', 'Gift', 'Loan', 'Other'];
+export const SOURCES = ['Salary / savings', 'Business income', 'Sale of property', 'Investments', 'Other'];
 export const RELATIONS = ['Spouse', 'Son', 'Daughter', 'Parent', 'Sibling', 'Other'];
 export const CAPACITIES = ['Self', 'Director', 'Partner', 'Designated partner', 'Karta', 'Trustee', 'Authorised signatory'];
 
 export const B1_TYPES = ['Resident savings / current', 'NRO', 'NRE', 'FCNR (B)', 'Overseas / foreign bank account', 'Other'];
+/** Individual – Resident investors can only pay from a resident savings or current account. */
+export const b1TypesFor = (category?: string) => (category === 'ind' ? [B1_TYPES[0]] : B1_TYPES);
 export const B1_MODES = ['NEFT / RTGS', 'Cheque', 'SWIFT / wire transfer', 'Other'];
+/** Individual – Resident investors can only pay by NEFT / RTGS or cheque. */
+export const b1ModesFor = (category?: string) => (category === 'ind' ? B1_MODES.slice(0, 2) : B1_MODES);
 export const B2_TYPES = ['Resident', 'NRO'];
 
 export type DocDef = { key: string; label: string; required: boolean; hint?: string };
@@ -48,7 +57,6 @@ export const DOCS_EVERY: DocDef[] = [
   { key: 'photo', label: 'Recent photograph', required: true, hint: 'Of you, or each authorised signatory' },
   { key: 'address', label: 'Proof of address for service', required: true, hint: 'Must match the address and email you gave' },
   { key: 'signature', label: 'Specimen signature', required: true, hint: 'Of you, or each authorised signatory' },
-  { key: 'funds', label: 'Source of funds proof', required: true, hint: 'For example salary slips, sale deed or bank statement' },
 ];
 
 const AS = 'As per the individual or NRI/OCI list';
@@ -71,9 +79,9 @@ export const DOCS_BY_CATEGORY: Record<CategoryKey, { title: string; docs: DocDef
       { key: 'nri_residence', label: 'Proof of residence', required: true, hint: 'Of the country you live in' },
       { key: 'nri_overseas_addr', label: 'Overseas address proof', required: true, hint: 'Utility bill, bank statement or government document' },
       { key: 'nri_indian_addr', label: 'Indian address proof', required: false, hint: 'Only if you gave an Indian address for service' },
-      { key: 'nri_firc', label: 'Foreign inward remittance certificate or bank advice', required: true, hint: 'Shows the account the money comes from' },
       { key: 'nri_sched3', label: 'Schedule III declaration (NRI/OCI admission)', required: true, hint: 'Required under Clause 7.8(d) of the LLP Agreement' },
-      { key: 'nri_auth', label: 'Authentication of documents signed abroad', required: true, hint: 'Notarised and apostilled, or consularised at the Indian Mission' },
+      { key: 'nri_tin', label: 'TIN (Tax Identification Number)', required: false, hint: 'Issued by the country you live in' },
+      { key: 'nri_rescert', label: 'Residential certificate', required: false, hint: 'Issued by the country you live in' },
     ],
   },
   co: {
@@ -160,7 +168,7 @@ export type KycData = {
   name?: string; pan?: string; dob?: string; mobile?: string; address?: string;
   residentialStatus?: string;
   contribution?: string; pius?: string; sources?: string[]; sourceOther?: string;
-  nomineeName?: string; nomineeRelation?: string;
+  nomineeName?: string; nomineeRelation?: string; nomineeEmail?: string; nomineeMobile?: string;
   b1?: BankFrom; b2?: BankTo;
   decl?: { funds?: boolean; residence?: boolean; consent?: boolean; accurate?: boolean };
   place?: string; signName?: string; capacity?: string;
@@ -184,7 +192,13 @@ export function docsFor(data: KycData): DocDef[] {
   return [...DOCS_EVERY, ...catDocs, ...bank];
 }
 
-export const b2SameAllowed = (b1Type?: string) => b1Type === 'Resident savings / current' || b1Type === 'NRO';
+/** NRI / OCI investors receive into a sole NRO account only. */
+export const b2TypesFor = (category?: string) => (category === 'nri' ? ['NRO'] : B2_TYPES);
+export const b2JointAllowed = (category?: string) => category !== 'nri';
+export const b2SameAllowed = (b1Type?: string, category?: string, b1SoleJoint?: string) =>
+  category === 'nri'
+    ? b1Type === 'NRO' && b1SoleJoint !== 'Joint'
+    : b1Type === 'Resident savings / current' || b1Type === 'NRO';
 
 export const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
@@ -205,17 +219,25 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
     if (d.mobile && d.mobile.replace(/\D/g, '').length < 8) e.mobile = 'Enter a full mobile number with country code';
     req('address', d.address);
     req('residentialStatus', d.residentialStatus);
+    if (d.residentialStatus && !residentialFor(d.category).some((r) => r.key === d.residentialStatus)) e.residentialStatus = 'Pick NRI or OCI';
     req('contribution', d.contribution);
     if (d.contribution && !(Number(d.contribution) > 0)) e.contribution = 'Enter an amount in rupees';
     req('pius', d.pius);
     if (d.pius && !(Number(d.pius) > 0)) e.pius = 'Enter the number of PIUs';
     req('sources', d.sources, 'Pick at least one');
     if (d.sources?.includes('Other')) req('sourceOther', d.sourceOther, 'Say what the other source is');
-    if (d.nomineeName?.trim()) req('nomineeRelation', d.nomineeRelation);
+    if (d.nomineeName?.trim()) {
+      req('nomineeRelation', d.nomineeRelation);
+      req('nomineeEmail', d.nomineeEmail);
+      if (d.nomineeEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.nomineeEmail.trim())) e.nomineeEmail = 'Enter a valid email address';
+      req('nomineeMobile', d.nomineeMobile);
+      if (d.nomineeMobile && d.nomineeMobile.replace(/\D/g, '').length < 8) e.nomineeMobile = 'Enter a full mobile number with country code';
+    }
   }
   if (step === 3) {
     const b = d.b1 ?? {};
     req('b1.type', b.type);
+    if (b.type && !b1TypesFor(d.category).includes(b.type)) e['b1.type'] = 'Pick one of the listed account types';
     if (b.type === 'Other') req('b1.typeOther', b.typeOther);
     req('b1.holder', b.holder);
     req('b1.soleJoint', b.soleJoint);
@@ -223,13 +245,17 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
     req('b1.bank', b.bank);
     req('b1.account', b.account);
     req('b1.mode', b.mode);
+    if (d.category === 'ind' && b.currency && b.currency !== 'INR') e['b1.currency'] = 'Individuals can only pay in INR';
+    if (b.mode && !b1ModesFor(d.category).includes(b.mode)) e['b1.mode'] = 'Pick one of the listed modes of transfer';
     if (b.mode === 'Other') req('b1.modeOther', b.modeOther);
     const r = d.b2 ?? {};
     if (r.same) {
-      if (!b2SameAllowed(b.type)) e['b2.same'] = 'Only possible when the account above is a Resident or NRO account';
+      if (!b2SameAllowed(b.type, d.category, b.soleJoint)) e['b2.same'] = d.category === 'nri' ? 'Only possible when the account above is a sole NRO account' : 'Only possible when the account above is a Resident or NRO account';
     } else {
       req('b2.type', r.type);
+      if (r.type && !b2TypesFor(d.category).includes(r.type)) e['b2.type'] = 'Pick one of the listed account types';
       req('b2.soleJoint', r.soleJoint);
+      if (r.soleJoint === 'Joint' && !b2JointAllowed(d.category)) e['b2.soleJoint'] = 'Only a sole account is accepted';
       req('b2.holder', r.holder);
       req('b2.bank', r.bank);
       req('b2.ifsc', r.ifsc);

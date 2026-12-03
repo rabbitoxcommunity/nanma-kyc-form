@@ -26,6 +26,8 @@ export function cleanData(raw: unknown): KycData {
     sourceOther: str(r.sourceOther, 200),
     nomineeName: str(r.nomineeName, 200),
     nomineeRelation: str(r.nomineeRelation, 40),
+    nomineeEmail: str(r.nomineeEmail, 200)?.toLowerCase(),
+    nomineeMobile: str(r.nomineeMobile, 30),
     b1: {
       type: str(b1.type, 60), typeOther: str(b1.typeOther, 100), holder: str(b1.holder, 200), soleJoint: pick(b1.soleJoint, ['Sole', 'Joint'] as const),
       ifsc: str(b1.ifsc, 40)?.toUpperCase(), bank: str(b1.bank, 200), account: str(b1.account, 40), country: str(b1.country, 80),

@@ -23,7 +23,7 @@ export const STATUS_TINT: Record<Status, [string, string]> = {
   rev: ['#fcebea', '#cf4038'],
 };
 
-export const STEPS = ['Your details', 'Documents', 'Bank accounts', 'Declarations', 'Review & sign'];
+export const STEPS = ['Your details', 'Documents', 'Bank accounts', 'Declarations', 'Review & submit'];
 
 /** "5 days left", "Closed", "4 days ago". */
 export function leftLabel(i: Parameters<typeof statusOf>[0]) {

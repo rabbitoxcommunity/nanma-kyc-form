@@ -83,7 +83,7 @@ export function otpMail(o: { to: string; code: string; purpose: 'access' | 'sign
 export function submittedMail(o: { to: string; name: string; reference: string; pdfPath?: string }) {
   const body = p(`Dear ${esc(o.name)}, Nanma Mall Thodupuzha LLP has received your KYC application and documents.`) +
     p(`Your reference is <b style="color:#131A2C">${esc(o.reference)}</b>.`) +
-    p(o.pdfPath ? 'A copy of your signed KYC PDF is attached.' : 'Your PDF was too large to attach. Please keep the copy you downloaded after submitting, or ask the LLP team for one.') +
+    p(o.pdfPath ? 'A copy of your KYC PDF is attached.' : 'Your PDF was too large to attach. Please keep the copy you downloaded after submitting, or ask the LLP team for one.') +
     p('The LLP team checks your documents, usually within 5 working days. You\'ll hear from them by email if anything else is needed.');
   return send({
     to: o.to,

@@ -3,15 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { I } from '../Icons';
 import { api } from '@/lib/client';
 import {
-  B1_MODES, B1_TYPES, B2_TYPES, CAPACITIES, CATEGORIES, DECLARATIONS, DOCS_BY_CATEGORY, DOCS_EVERY, DOC_BANK1, DOC_BANK2,
-  INCLUDE_RECEIVING_ACCOUNT_NUMBER, IFSC_RE, PAN_RE, RELATIONS, RESIDENTIAL, SOURCES, b2SameAllowed, categoryLabel, docsFor,
+  b1ModesFor, b1TypesFor, b2JointAllowed, b2TypesFor, CAPACITIES, CATEGORIES, DECLARATIONS, DOCS_BY_CATEGORY, DOCS_EVERY, DOC_BANK1, DOC_BANK2,
+  INCLUDE_RECEIVING_ACCOUNT_NUMBER, IFSC_RE, PAN_RE, RELATIONS, SOURCES, categoriesFor, residentialFor, b2SameAllowed, categoryLabel, docsFor,
   residentialLabel, validateStep, type CategoryKey, type KycData,
 } from '@/lib/form-config';
 import { STEPS } from '@/lib/status';
 import { rupeesInWords } from '@/lib/format';
 import { DocCard, type UFile } from './DocCard';
 import { OtpInput } from './Otp';
-import { SignPad, typedToPng, type SignPadHandle } from './SignPad';
 import { Select } from '../ui/Select';
 import { DownloadButton } from '../ui/DownloadButton';
 import { useConfirm } from '../ui/Confirm';
@@ -31,6 +30,7 @@ export default function KycApp(p: Props) {
   const [files, setFiles] = useState<UFile[]>([]);
   const [email, setEmail] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [preset, setPreset] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState('');
   const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -46,9 +46,13 @@ export default function KycApp(p: Props) {
   const load = useCallback(async () => {
     try {
       const r = await api<{ data: KycData; files: UFile[]; step: number; email: string; categoryPreset: string }>(`/api/i/${p.token}/form`);
-      setData({ ...r.data, category: r.data.category || (r.categoryPreset as CategoryKey) || undefined });
+      const category = r.data.category || (r.categoryPreset as CategoryKey) || undefined;
+      // NRI / OCI investors are always NRI or OCI, so start them on NRI.
+      const residentialStatus = category === 'nri' && !['nri', 'oci'].includes(r.data.residentialStatus || '') ? 'nri' : r.data.residentialStatus;
+      setData({ ...r.data, category, residentialStatus });
       setFiles(r.files);
       setEmail(r.email);
+      setPreset(r.categoryPreset || '');
       setLoaded(true);
       stepRef.current = Math.max(1, Math.min(5, r.step || 1));
       return stepRef.current;
@@ -102,6 +106,22 @@ export default function KycApp(p: Props) {
     if (data.signName === undefined && data.name) set('signName', data.name);
     if (!data.capacity && ['ind', 'nri'].includes(data.category || '')) set('capacity', 'Self');
   }, [view, loaded, data.signName, data.name, data.capacity, data.category, set]);
+
+  // Individuals have only one account type, so pick it for them; clear a type that no longer applies.
+  useEffect(() => {
+    if (view !== 3 || !loaded) return;
+    const opts = b1TypesFor(data.category);
+    if (opts.length === 1 && data.b1?.type !== opts[0]) set('b1.type', opts[0]);
+    else if (data.b1?.type && !opts.includes(data.b1.type)) set('b1.type', undefined);
+    if (data.b1?.mode && !b1ModesFor(data.category).includes(data.b1.mode)) set('b1.mode', undefined);
+    if (data.category === 'ind' && data.b1?.currency !== 'INR') set('b1.currency', 'INR');
+    // NRI / OCI: the receiving account is always a sole NRO account.
+    if (data.category === 'nri' && !data.b2?.same) {
+      if (data.b2?.type !== 'NRO') set('b2.type', 'NRO');
+      if (data.b2?.soleJoint !== 'Sole') set('b2.soleJoint', 'Sole');
+    }
+    if (data.b2?.same && !b2SameAllowed(data.b1?.type, data.category, data.b1?.soleJoint)) set('b2.same', false);
+  }, [view, loaded, data.category, data.b1?.type, data.b1?.mode, data.b1?.currency, data.b1?.soleJoint, data.b2?.same, data.b2?.type, data.b2?.soleJoint, set]);
 
   const goStep = async (n: number) => {
     if (n > step && step) {
@@ -246,18 +266,20 @@ export default function KycApp(p: Props) {
   if (view === 'verify') body = <Verify p={p} banner={banner} onVerified={async () => { const s = await load(); if (s) setView(s as View); }} />;
   if (view === 'done' && done) body = <Done token={p.token} done={done} first={p.first} maskedEmail={p.maskedEmail} />;
 
+  const cats = categoriesFor(preset);
   if (view === 1) body = (
     <div className="card">
       {bannerEl}
       <div className="group">
         <h3 className="gtitle"><span className="n">A</span>Who is investing?</h3>
         <div className={`choices three${errors.category ? ' bad' : ''}`} role="radiogroup" aria-label="Who is investing?">
-          {CATEGORIES.map((c, i) => (
-            <label key={c.key} className={`choice${i === CATEGORIES.length - 1 ? ' last' : ''}`}>
+          {cats.map((c, i) => (
+            <label key={c.key} className={`choice${i === cats.length - 1 && cats.length === CATEGORIES.length ? ' last' : ''}`}>
               <input type="radio" name="cat" checked={data.category === c.key} onChange={() => {
                 set('category', c.key);
                 if (!['ind', 'nri'].includes(c.key)) set('residentialStatus', 'entity');
-                else if (data.residentialStatus === 'entity') set('residentialStatus', c.key === 'nri' ? 'nri' : 'resident');
+                else if (c.key === 'nri' && !['nri', 'oci'].includes(data.residentialStatus || '')) set('residentialStatus', 'nri');
+                else if (data.residentialStatus === 'entity') set('residentialStatus', 'resident');
               }} /><I id={c.icon} />{c.short}<span className="tick" /></label>
           ))}
         </div>
@@ -271,7 +293,7 @@ export default function KycApp(p: Props) {
           {text('dob', 'Date of birth or incorporation', { req: true, type: 'date' })}
           <div className="f"><label htmlFor="f-email">Email</label><input id="f-email" value={email} readOnly /><span className="ok"><I id="check" />Verified</span></div>
           {text('mobile', 'Mobile number', { req: true, type: 'tel', mode: 'tel', hint: 'Include the country code.', auto: 'tel' })}
-          {seg('residentialStatus', 'Residential status', RESIDENTIAL.map((r) => ({ key: r.key, label: r.label })), { req: true, hint: 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
+          {seg('residentialStatus', 'Residential status', residentialFor(data.category).map((r) => ({ key: r.key, label: r.label })), { req: true, hint: data.category === 'nri' ? 'Pick OCI if you hold an Overseas Citizen of India card.' : 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
           <div className="f full"><label htmlFor="f-address">Address for service <i>*</i></label>
             <textarea id="f-address" rows={2} className={errors.address ? 'bad' : undefined} value={data.address || ''} onChange={(e) => set('address', e.target.value)} /><Err k="address" /></div>
         </div>
@@ -293,6 +315,8 @@ export default function KycApp(p: Props) {
         <div className="fields two">
           {text('nomineeName', 'Nominee name')}
           {select('nomineeRelation', 'Relationship', RELATIONS, { req: !!data.nomineeName?.trim() })}
+          {text('nomineeEmail', 'Nominee email', { req: !!data.nomineeName?.trim(), type: 'email', mode: 'email' })}
+          {text('nomineeMobile', 'Nominee mobile number', { req: !!data.nomineeName?.trim(), type: 'tel', mode: 'tel', hint: 'Include the country code.' })}
         </div>
       </div>
       {actions(1)}
@@ -332,7 +356,8 @@ export default function KycApp(p: Props) {
 
   if (view === 3) {
     const have = new Map(files.map((f) => [f.docKey, f]));
-    const sameOk = b2SameAllowed(data.b1?.type);
+    const b1Types = b1TypesFor(data.category);
+    const sameOk = b2SameAllowed(data.b1?.type, data.category, data.b1?.soleJoint);
     const cur = data.b1?.currency || 'INR';
     body = (
       <div className="card">
@@ -340,8 +365,8 @@ export default function KycApp(p: Props) {
         <div className="group">
           <h3 className="gtitle"><span className="n">A</span>Account you&apos;ll pay from</h3>
           <div className="fields two">
-            {select('b1.type', 'Type of account', B1_TYPES, { req: true })}
-            {data.b1?.type === 'Other' ? text('b1.typeOther', 'Other account type', { req: true }) : <div className="f"><label htmlFor="f-b1.typeOther">Other account type</label><input id="f-b1.typeOther" placeholder="Only if you picked Other" disabled /></div>}
+            {select('b1.type', 'Type of account', b1Types, { req: true })}
+            {data.category === 'ind' ? null : data.b1?.type === 'Other' ? text('b1.typeOther', 'Other account type', { req: true }) : <div className="f"><label htmlFor="f-b1.typeOther">Other account type</label><input id="f-b1.typeOther" placeholder="Only if you picked Other" disabled /></div>}
             {text('b1.holder', 'Account holder name(s)', { req: true })}
             {seg('b1.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }, { key: 'Joint', label: 'Joint' }], { req: true })}
             <div className="f"><label htmlFor="f-b1.ifsc">IFSC / SWIFT / BIC / IBAN <i>*</i></label>
@@ -350,10 +375,12 @@ export default function KycApp(p: Props) {
             {text('b1.bank', 'Bank name and branch', { req: true })}
             {text('b1.account', 'Account number', { req: true, mode: 'numeric' })}
             {text('b1.country', 'Country of bank', { ph: 'India' })}
-            {text('b1.currency', 'Currency', { upper: true, ph: 'INR' })}
+            {data.category === 'ind'
+              ? <div className="f"><label htmlFor="f-b1.currency">Currency</label><input id="f-b1.currency" value="INR" readOnly disabled /></div>
+              : text('b1.currency', 'Currency', { upper: true, ph: 'INR' })}
             {money('b1.amount', 'Amount to transfer', { prefix: cur === 'INR' ? '₹' : cur })}
-            {select('b1.mode', 'Mode of transfer', B1_MODES, { req: true })}
-            {data.b1?.mode === 'Other' ? text('b1.modeOther', 'Other mode of transfer', { req: true }) : <div className="f"><label htmlFor="f-b1.modeOther">Other mode of transfer</label><input id="f-b1.modeOther" placeholder="Only if you picked Other" disabled /></div>}
+            {select('b1.mode', 'Mode of transfer', b1ModesFor(data.category), { req: true })}
+            {data.category === 'ind' ? null : data.b1?.mode === 'Other' ? text('b1.modeOther', 'Other mode of transfer', { req: true }) : <div className="f"><label htmlFor="f-b1.modeOther">Other mode of transfer</label><input id="f-b1.modeOther" placeholder="Only if you picked Other" disabled /></div>}
             <div className={`f full${errors['doc.bank1'] ? ' need' : ''}`}><span className="lbl">Bank statement <i>*</i></span>
               <DocCard def={DOC_BANK1} file={have.get('bank1')} token={p.token} onFiles={setFiles} onSession={sessionEnded} wide />
               <Err k="doc.bank1" /></div>
@@ -363,12 +390,12 @@ export default function KycApp(p: Props) {
           <h3 className="gtitle"><span className="n">B</span>Account you&apos;ll receive into</h3>
           <label className="decl" style={{ marginBottom: 18, opacity: sameOk ? 1 : 0.6 }}>
             <input type="checkbox" checked={!!data.b2?.same} disabled={!sameOk && !data.b2?.same} onChange={(e) => set('b2.same', e.target.checked)} />
-            <span><b>Same as the account above</b><p>Only possible for a Resident or NRO account.</p></span></label>
+            <span><b>Same as the account above</b><p>{data.category === 'nri' ? 'Only possible for a sole NRO account.' : 'Only possible for a Resident or NRO account.'}</p></span></label>
           <Err k="b2.same" />
           {data.b2?.same ? null : (
             <div className="fields two">
-              {seg('b2.type', 'Type of account', B2_TYPES.map((t) => ({ key: t, label: t })), { req: true })}
-              {seg('b2.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }, { key: 'Joint', label: 'Joint' }], { req: true })}
+              {seg('b2.type', 'Type of account', b2TypesFor(data.category).map((t) => ({ key: t, label: t })), { req: true })}
+              {seg('b2.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }, ...(b2JointAllowed(data.category) ? [{ key: 'Joint', label: 'Joint' }] : [])], { req: true })}
               {text('b2.holder', 'Account holder name(s)', { req: true })}
               {text('b2.bank', 'Bank name and branch', { req: true })}
               <div className="f"><label htmlFor="f-b2.ifsc">IFSC <i>*</i></label>
@@ -446,7 +473,7 @@ function Welcome({ p, onStart }: { p: Props; onStart: () => void }) {
         </ul></div>
         <div className="group">
           <h2 className="h2" style={{ marginBottom: 10 }}>What happens</h2>
-          <ol className="steplist"><li>Confirm your email with a code</li><li>Fill in your details and upload documents</li><li>Sign on screen and submit</li><li>Download your KYC PDF</li></ol>
+          <ol className="steplist"><li>Confirm your email with a code</li><li>Fill in your details and upload documents</li><li>Check your answers and submit</li><li>Download your KYC PDF, print and sign it</li></ol>
         </div></div>
         <div className="actions"><button type="button" className="btn primary block" onClick={onStart}>Start my KYC <I id="arrow" /></button></div>
         <p className="saved"><I id="lock" />This link is only for {p.name}. Please don&apos;t forward it.</p>
@@ -503,27 +530,10 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
   p: Props; data: KycData; files: UFile[]; email: string; goStep: (n: number) => Promise<void> | void; banner: React.ReactNode;
   onDone: (r: { reference: string; pages: number; size: number; firstName: string }) => void; onError: (m: string, step?: number) => void; onSession: () => void;
 }) {
-  const both = p.sign.drawn && p.sign.typed;
-  const [mode, setMode] = useState<'draw' | 'type'>(p.sign.drawn ? 'draw' : 'type');
-  const [typed, setTyped] = useState(data.signName || data.name || '');
-  const [code, setCode] = useState('');
-  const [wait, setWait] = useState(0);
-  const [codeSent, setCodeSent] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [sending, setSending] = useState(false);
   const [back, setBack] = useState(false);
-  const pad = useRef<SignPadHandle>(null);
   const confirm = useConfirm();
-
-  const sendCode = useCallback(async () => {
-    setSending(true);
-    try { const r = await api<{ wait: number }>(`/api/i/${p.token}/sign-otp`, 'POST', {}); setWait(r.wait); setCodeSent(true); }
-    catch (e) { if ((e as { status?: number }).status === 401) onSession(); else setErr((e as Error).message); }
-    finally { setSending(false); }
-  }, [p.token, onSession]);
-  useEffect(() => { if (mode === 'type' && !codeSent) sendCode(); }, [mode, codeSent, sendCode]);
-  useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
   const totalMb = useMemo(() => (files.reduce((a, f) => a + f.size, 0) / 1048576).toFixed(1), [files]);
   const relevant = docsFor(data).map((d) => d.key);
@@ -532,24 +542,15 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
 
   const submit = async () => {
     setErr('');
-    let signature = '';
-    if (mode === 'draw') {
-      if (!pad.current || pad.current.isEmpty()) { setErr('Please sign in the box first.'); return; }
-      signature = pad.current.toPng();
-    } else {
-      if (!typed.trim()) { setErr('Type your full name to sign.'); return; }
-      if (code.length !== 6) { setErr('Enter the 6-digit code we emailed you.'); return; }
-      signature = await typedToPng(typed.trim());
-    }
     const go = await confirm({
       title: 'Submit your application?',
-      body: 'Your signed KYC form and documents go to Nanma Mall Thodupuzha LLP. You can’t change anything after this.',
+      body: 'Your KYC form and documents go to Nanma Mall Thodupuzha LLP. You can’t change anything after this.',
       confirmLabel: 'Submit', cancelLabel: 'Check again',
     });
     if (!go) return;
     setBusy(true);
     try {
-      const r = await api(`/api/i/${p.token}/submit`, 'POST', { method: mode === 'type' ? 'typed' : 'drawn', signature, typedName: typed.trim(), code });
+      const r = await api(`/api/i/${p.token}/submit`, 'POST', { method: 'manual' });
       onDone(r);
     } catch (e) {
       const x = e as Error & { status?: number; data?: { step?: number } };
@@ -579,31 +580,6 @@ function ReviewSign({ p, data, files, email, goStep, onDone, onError, onSession,
           {sum('Bank accounts', 3, [['Pay from', `${data.b1?.bank || ''} ••${(data.b1?.account || '').slice(-4)}`], ['Receive into', `${r2?.bank || ''}${r2?.soleJoint ? ', ' + r2.soleJoint.toLowerCase() : ''}${data.b2?.same ? ' (same account)' : ''}`]])}
           {sum('Declarations', 4, [['Agreed', `All ${DECLARATIONS.length}`], ['Place', data.place], ['Signatory', `${data.signName || ''}${data.capacity ? ` (${data.capacity})` : ''}`]])}
         </div>
-        <div className="group">
-          <h3 className="gtitle" style={{ marginBottom: 14 }}>Sign</h3>
-          {both ? (
-            <div className="seg" style={{ marginBottom: 16 }}>
-              <label><input type="radio" name="sig" checked={mode === 'draw'} onChange={() => setMode('draw')} />Draw</label>
-              <label><input type="radio" name="sig" checked={mode === 'type'} onChange={() => setMode('type')} />Type name + code</label>
-            </div>
-          ) : null}
-          {mode === 'draw' ? (
-            <div>
-              <SignPad ref={pad} />
-              <p className="hint" style={{ fontSize: 12.5, color: 'var(--muted)', margin: '8px 0 0' }}>Sign with your finger, or a mouse on a computer.</p>
-            </div>
-          ) : (
-            <div>
-              <div className="f"><label htmlFor="s-name">Type your full name</label><input id="s-name" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
-              <div className="typed">{typed || ' '}</div>
-              <div className="f" style={{ marginTop: 18 }}><span className="lbl">Enter the code we just emailed you</span>
-                <OtpInput value={code} onChange={setCode} className="otp sm left" />
-                <span className="hint">Sent to {p.maskedEmail}. {wait > 0 ? <>Send again in {wait}s</> : <button type="button" className="link" onClick={sendCode} disabled={sending} aria-busy={sending}>{sending ? 'Sending…' : 'Send again'}</button>}</span>
-              </div>
-            </div>
-          )}
-          <div className="note"><I id="shield" /><span>Your signature goes on the KYC PDF, along with the date, time and your verified email{email ? ` (${email})` : ''}.</span></div>
-        </div>
         {err ? <div className="banner" role="alert" style={{ marginTop: 18, marginBottom: 0 }}>{err}</div> : null}
         <div className="actions sticky">
           <button type="button" className="btn ghost" aria-label="Back" disabled={busy || back} aria-busy={back} onClick={async () => { setBack(true); try { await goStep(4); } finally { setBack(false); } }}><I id="back" /></button>
@@ -624,7 +600,7 @@ function Done({ token, done, first, maskedEmail }: { token: string; done: { refe
         <p className="sub" style={{ margin: 0 }}>Nanma Mall Thodupuzha LLP has your application and documents.</p>
         <div className="ref"><small>Reference</small><b className="tnum">{done.reference}</b></div>
         <div className="pdfrow"><span className="pdf">PDF</span>
-          <span className="t"><b>Your signed KYC form</b><small>{done.reference}.pdf{done.pages ? ` · ${done.pages} pages` : ''}</small></span>
+          <span className="t"><b>Your KYC form</b><small>{done.reference}.pdf{done.pages ? ` · ${done.pages} pages` : ''}</small></span>
           <DownloadButton className="btn primary sm" href={`/api/i/${token}/pdf`}><I id="download" />Download</DownloadButton></div>
         <div className="next">
           <h3 className="gtitle" style={{ margin: '0 0 10px' }}>What happens next</h3>
