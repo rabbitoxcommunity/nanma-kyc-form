@@ -2,7 +2,7 @@
 # One-step install and update for the Nanma investor KYC app on an Ubuntu VPS.
 #
 # First install (as root, on the VPS):
-#   curl -fsSL https://raw.githubusercontent.com/rabbitoxcommunity/nanma-kyc-form/claude/project-thread-novwqr/deploy/install.sh -o install.sh && bash install.sh
+#   curl -fsSL https://raw.githubusercontent.com/rabbitoxcommunity/nanma-kyc-form/main/deploy/install.sh -o install.sh && bash install.sh
 #
 # Run it again any time to pull the latest code, rebuild and restart. Your .env,
 # database and uploaded files are kept. It asks before changing email settings.
@@ -17,7 +17,7 @@ set -euo pipefail
 
 DOMAIN="${DOMAIN:-kyc.nanmaconstruct.com}"
 REPO="${REPO:-https://github.com/rabbitoxcommunity/nanma-kyc-form.git}"
-BRANCH="${BRANCH:-claude/project-thread-novwqr}"
+BRANCH="${BRANCH:-main}"
 APP_DIR=/var/www/nanma-kyc
 DATA_DIR=/var/lib/nanma-kyc
 BACKUP_DIR=/var/backups/nanma-kyc

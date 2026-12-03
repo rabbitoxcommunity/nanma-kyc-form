@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sets up the daily encrypted backup of the KYC app to Google Drive. Run as root on the VPS:
-#   curl -fsSL https://raw.githubusercontent.com/rabbitoxcommunity/nanma-kyc-form/claude/project-thread-novwqr/deploy/setup-backup.sh -o setup-backup.sh && bash setup-backup.sh
+#   curl -fsSL https://raw.githubusercontent.com/rabbitoxcommunity/nanma-kyc-form/main/deploy/setup-backup.sh -o setup-backup.sh && bash setup-backup.sh
 #
 # Before running it, on your own computer (it has a browser):
 #   rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ=="
