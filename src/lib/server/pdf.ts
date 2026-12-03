@@ -79,7 +79,7 @@ type FormInput = {
   data: KycData;
   email: string;
   submittedAt: Date;
-  signature: { method: string; png: Buffer; typedName?: string; ip?: string };
+  signature: { method: string; png?: Buffer; typedName?: string; ip?: string };
   uploads: UploadForPdf[];
 };
 
@@ -196,6 +196,8 @@ async function drawForm(doc: PDFDocument, f: FormInput, docRefs: Map<string, str
   row('Source of Funds', (d.sources || []).map((s) => (s === 'Other' && d.sourceOther ? `Other: ${d.sourceOther}` : s)).join(', '));
   row('Nominee Name', d.nomineeName);
   row('Nominee Relationship', d.nomineeRelation);
+  row('Nominee Email', d.nomineeEmail);
+  row('Nominee Mobile', d.nomineeMobile);
 
   section('2–4. Documents Attached');
   para('Every document below is attached after this form, in the same order. Page numbers refer to this PDF.', 8.5, MUTED);
@@ -245,20 +247,43 @@ async function drawForm(doc: PDFDocument, f: FormInput, docRefs: Map<string, str
   row('Capacity / Designation', d.capacity);
 
   // signature box
-  ensure(150);
+  const manual = f.signature.method === 'manual';
+  ensure(manual ? 190 : 150);
   y -= 10;
-  page.drawText('Signature', { x: M, y, size: 9.5, font: bold, color: INK2 });
+  page.drawText(manual ? 'Signature of Investor / Authorised Signatory' : 'Signature', { x: M, y, size: 9.5, font: bold, color: INK2 });
   y -= 8;
-  const boxH = 96, boxW = 260;
-  page.drawRectangle({ x: M, y: y - boxH, width: boxW, height: boxH, borderColor: LINE, borderWidth: 1 });
-  const sig = await doc.embedPng(f.signature.png);
-  const s = Math.min((boxW - 16) / sig.width, (boxH - 12) / sig.height);
-  page.drawImage(sig, { x: M + (boxW - sig.width * s) / 2, y: y - boxH + (boxH - sig.height * s) / 2, width: sig.width * s, height: sig.height * s });
+  const boxH = manual ? 110 : 96, boxW = manual ? 300 : 260;
+  page.drawRectangle({ x: M, y: y - boxH, width: boxW, height: boxH, borderColor: manual ? INK2 : LINE, borderWidth: 1 });
+  if (manual) {
+    // sign-here line with a cross, and the signer's name under it
+    const base = y - boxH + 34;
+    page.drawText('×', { x: M + 14, y: base + 3, size: 14, font, color: MUTED });
+    page.drawLine({ start: { x: M + 30, y: base }, end: { x: M + boxW - 16, y: base }, thickness: 0.8, color: MUTED });
+    const nm = [d.signName, d.capacity].filter(Boolean).join(' · ');
+    if (nm) page.drawText(wrap(nm, 8.5, boxW - 46)[0], { x: M + 30, y: base - 14, size: 8.5, font, color: INK2 });
+    // date and place boxes to the right
+    const bx = M + boxW + 16, bw = W - M - bx;
+    for (const [i, label] of ['Date', 'Place'].entries()) {
+      const top = y - i * (boxH / 2 + 4), h = boxH / 2 - 4;
+      page.drawRectangle({ x: bx, y: top - h, width: bw, height: h, borderColor: INK2, borderWidth: 1 });
+      page.drawText(label, { x: bx + 8, y: top - 14, size: 8, font: bold, color: MUTED });
+      page.drawLine({ start: { x: bx + 8, y: top - h + 12 }, end: { x: bx + bw - 8, y: top - h + 12 }, thickness: 0.6, color: LINE });
+    }
+  }
+  if (f.signature.png) {
+    const sig = await doc.embedPng(f.signature.png);
+    const s = Math.min((boxW - 16) / sig.width, (boxH - 12) / sig.height);
+    page.drawImage(sig, { x: M + (boxW - sig.width * s) / 2, y: y - boxH + (boxH - sig.height * s) / 2, width: sig.width * s, height: sig.height * s });
+  }
   y -= boxH + 14;
-  const how = f.signature.method === 'typed'
-    ? `Signed electronically by typed name "${f.signature.typedName}", confirmed with a one-time code sent to ${f.email}.`
-    : `Signed electronically with a drawn signature. Email ${f.email} verified by one-time code.`;
-  para(`${how} Signed on ${fmtDateTime(f.submittedAt)} IST${f.signature.ip ? ` from IP ${f.signature.ip}` : ''}.`, 8.5, MUTED);
+  if (f.signature.method === 'manual') {
+    para(`Please print this page, sign in the box above and fill in the date and place. Submitted online on ${fmtDateTime(f.submittedAt)} IST; email ${f.email} verified by one-time code.`, 8.5, MUTED);
+  } else {
+    const how = f.signature.method === 'typed'
+      ? `Signed electronically by typed name "${f.signature.typedName}", confirmed with a one-time code sent to ${f.email}.`
+      : `Signed electronically with a drawn signature. Email ${f.email} verified by one-time code.`;
+    para(`${how} Signed on ${fmtDateTime(f.submittedAt)} IST${f.signature.ip ? ` from IP ${f.signature.ip}` : ''}.`, 8.5, MUTED);
+  }
 
   return { font, bold };
 }
