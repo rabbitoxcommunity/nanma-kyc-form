@@ -31,10 +31,12 @@ export const RESIDENTIAL = [
   { key: 'entity', label: 'Entity' },
 ] as const;
 /** NRI / OCI investors can only be NRI or OCI. */
+/** Individual – Resident is always Resident; NRI / OCI picks NRI or OCI; entities can pick any. */
 export const residentialFor = (category?: string) =>
-  category === 'nri' ? RESIDENTIAL.filter((r) => r.key === 'nri' || r.key === 'oci') : [...RESIDENTIAL];
-/** An NRI invite only offers Individual and NRI / OCI; other invites offer every category. */
-export const categoriesFor = (preset?: string) => (preset === 'nri' ? CATEGORIES.filter((c) => c.key === 'ind' || c.key === 'nri') : CATEGORIES);
+  category === 'ind' ? RESIDENTIAL.filter((r) => r.key === 'resident')
+  : category === 'nri' ? RESIDENTIAL.filter((r) => r.key === 'nri' || r.key === 'oci') : [...RESIDENTIAL];
+/** Individual and NRI / OCI invites only offer the two personal categories; entity types are hidden. */
+export const categoriesFor = (preset?: string) => (preset === 'ind' || preset === 'nri' ? CATEGORIES.filter((c) => c.key === 'ind' || c.key === 'nri') : CATEGORIES);
 export const residentialLabel = (k?: string) =>
   k === 'entity' ? 'Not applicable – Entity' : RESIDENTIAL.find((r) => r.key === k)?.label ?? '—';
 
@@ -163,9 +165,16 @@ export type BankFrom = {
 };
 export type BankTo = { same?: boolean; type?: string; soleJoint?: string; holder?: string; bank?: string; ifsc?: string; account?: string };
 
+/** Individual and NRI / OCI investors also give a communication address. */
+export const hasCommAddress = (category?: string) => category === 'ind' || category === 'nri';
+/** The communication address, following the address for service when "Same as above" is ticked. */
+export const commAddressOf = (d: { address?: string; commAddress?: string; commSame?: boolean; category?: string }) =>
+  !hasCommAddress(d.category) ? undefined : d.commSame ? d.address : d.commAddress;
+
 export type KycData = {
   category?: CategoryKey;
   name?: string; pan?: string; dob?: string; mobile?: string; address?: string;
+  commAddress?: string; commSame?: boolean;
   residentialStatus?: string;
   contribution?: string; pius?: string; sources?: string[]; sourceOther?: string;
   nomineeName?: string; nomineeRelation?: string; nomineeEmail?: string; nomineeMobile?: string;
@@ -194,7 +203,8 @@ export function docsFor(data: KycData): DocDef[] {
 
 /** NRI / OCI investors receive into a sole NRO account only. */
 export const b2TypesFor = (category?: string) => (category === 'nri' ? ['NRO'] : B2_TYPES);
-export const b2JointAllowed = (category?: string) => category !== 'nri';
+/** Individual and NRI / OCI investors pay from and receive into sole accounts only. */
+export const jointAllowed = (category?: string) => category !== 'ind' && category !== 'nri';
 export const b2SameAllowed = (b1Type?: string, category?: string, b1SoleJoint?: string) =>
   category === 'nri'
     ? b1Type === 'NRO' && b1SoleJoint !== 'Joint'
@@ -218,8 +228,9 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
     req('mobile', d.mobile);
     if (d.mobile && d.mobile.replace(/\D/g, '').length < 8) e.mobile = 'Enter a full mobile number with country code';
     req('address', d.address);
+    if (hasCommAddress(d.category) && !d.commSame) req('commAddress', d.commAddress);
     req('residentialStatus', d.residentialStatus);
-    if (d.residentialStatus && !residentialFor(d.category).some((r) => r.key === d.residentialStatus)) e.residentialStatus = 'Pick NRI or OCI';
+    if (d.residentialStatus && !residentialFor(d.category).some((r) => r.key === d.residentialStatus)) e.residentialStatus = d.category === 'ind' ? 'Must be Resident' : 'Pick NRI or OCI';
     req('contribution', d.contribution);
     if (d.contribution && !(Number(d.contribution) > 0)) e.contribution = 'Enter an amount in rupees';
     req('pius', d.pius);
@@ -241,6 +252,7 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
     if (b.type === 'Other') req('b1.typeOther', b.typeOther);
     req('b1.holder', b.holder);
     req('b1.soleJoint', b.soleJoint);
+    if (b.soleJoint === 'Joint' && !jointAllowed(d.category)) e['b1.soleJoint'] = 'Only a sole account is accepted';
     req('b1.ifsc', b.ifsc);
     req('b1.bank', b.bank);
     req('b1.account', b.account);
@@ -255,7 +267,7 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
       req('b2.type', r.type);
       if (r.type && !b2TypesFor(d.category).includes(r.type)) e['b2.type'] = 'Pick one of the listed account types';
       req('b2.soleJoint', r.soleJoint);
-      if (r.soleJoint === 'Joint' && !b2JointAllowed(d.category)) e['b2.soleJoint'] = 'Only a sole account is accepted';
+      if (r.soleJoint === 'Joint' && !jointAllowed(d.category)) e['b2.soleJoint'] = 'Only a sole account is accepted';
       req('b2.holder', r.holder);
       req('b2.bank', r.bank);
       req('b2.ifsc', r.ifsc);

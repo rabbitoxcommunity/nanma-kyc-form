@@ -3,8 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { I } from '../Icons';
 import { api } from '@/lib/client';
 import {
-  b1ModesFor, b1TypesFor, b2JointAllowed, b2TypesFor, CAPACITIES, CATEGORIES, DECLARATIONS, DOCS_BY_CATEGORY, DOCS_EVERY, DOC_BANK1, DOC_BANK2,
-  INCLUDE_RECEIVING_ACCOUNT_NUMBER, IFSC_RE, PAN_RE, RELATIONS, SOURCES, categoriesFor, residentialFor, b2SameAllowed, categoryLabel, docsFor,
+  b1ModesFor, b1TypesFor, jointAllowed, b2TypesFor, CAPACITIES, CATEGORIES, DECLARATIONS, DOCS_BY_CATEGORY, DOCS_EVERY, DOC_BANK1, DOC_BANK2,
+  INCLUDE_RECEIVING_ACCOUNT_NUMBER, IFSC_RE, PAN_RE, RELATIONS, SOURCES, categoriesFor, residentialFor, b2SameAllowed, hasCommAddress, categoryLabel, docsFor,
   residentialLabel, validateStep, type CategoryKey, type KycData,
 } from '@/lib/form-config';
 import { STEPS } from '@/lib/status';
@@ -48,7 +48,8 @@ export default function KycApp(p: Props) {
       const r = await api<{ data: KycData; files: UFile[]; step: number; email: string; categoryPreset: string }>(`/api/i/${p.token}/form`);
       const category = r.data.category || (r.categoryPreset as CategoryKey) || undefined;
       // NRI / OCI investors are always NRI or OCI, so start them on NRI.
-      const residentialStatus = category === 'nri' && !['nri', 'oci'].includes(r.data.residentialStatus || '') ? 'nri' : r.data.residentialStatus;
+      const residentialStatus = category === 'ind' ? 'resident'
+        : category === 'nri' && !['nri', 'oci'].includes(r.data.residentialStatus || '') ? 'nri' : r.data.residentialStatus;
       setData({ ...r.data, category, residentialStatus });
       setFiles(r.files);
       setEmail(r.email);
@@ -115,11 +116,13 @@ export default function KycApp(p: Props) {
     else if (data.b1?.type && !opts.includes(data.b1.type)) set('b1.type', undefined);
     if (data.b1?.mode && !b1ModesFor(data.category).includes(data.b1.mode)) set('b1.mode', undefined);
     if (data.category === 'ind' && data.b1?.currency !== 'INR') set('b1.currency', 'INR');
-    // NRI / OCI: the receiving account is always a sole NRO account.
-    if (data.category === 'nri' && !data.b2?.same) {
-      if (data.b2?.type !== 'NRO') set('b2.type', 'NRO');
-      if (data.b2?.soleJoint !== 'Sole') set('b2.soleJoint', 'Sole');
+    // Individual and NRI / OCI: both accounts are sole accounts.
+    if (!jointAllowed(data.category)) {
+      if (data.b1?.soleJoint !== 'Sole') set('b1.soleJoint', 'Sole');
+      if (!data.b2?.same && data.b2?.soleJoint !== 'Sole') set('b2.soleJoint', 'Sole');
     }
+    // NRI / OCI: the receiving account is always an NRO account.
+    if (data.category === 'nri' && !data.b2?.same && data.b2?.type !== 'NRO') set('b2.type', 'NRO');
     if (data.b2?.same && !b2SameAllowed(data.b1?.type, data.category, data.b1?.soleJoint)) set('b2.same', false);
   }, [view, loaded, data.category, data.b1?.type, data.b1?.mode, data.b1?.currency, data.b1?.soleJoint, data.b2?.same, data.b2?.type, data.b2?.soleJoint, set]);
 
@@ -279,7 +282,7 @@ export default function KycApp(p: Props) {
                 set('category', c.key);
                 if (!['ind', 'nri'].includes(c.key)) set('residentialStatus', 'entity');
                 else if (c.key === 'nri' && !['nri', 'oci'].includes(data.residentialStatus || '')) set('residentialStatus', 'nri');
-                else if (data.residentialStatus === 'entity') set('residentialStatus', 'resident');
+                else if (c.key === 'ind') set('residentialStatus', 'resident');
               }} /><I id={c.icon} />{c.short}<span className="tick" /></label>
           ))}
         </div>
@@ -293,9 +296,14 @@ export default function KycApp(p: Props) {
           {text('dob', 'Date of birth or incorporation', { req: true, type: 'date' })}
           <div className="f"><label htmlFor="f-email">Email</label><input id="f-email" value={email} readOnly /><span className="ok"><I id="check" />Verified</span></div>
           {text('mobile', 'Mobile number', { req: true, type: 'tel', mode: 'tel', hint: 'Include the country code.', auto: 'tel' })}
-          {seg('residentialStatus', 'Residential status', residentialFor(data.category).map((r) => ({ key: r.key, label: r.label })), { req: true, hint: data.category === 'nri' ? 'Pick OCI if you hold an Overseas Citizen of India card.' : 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
+          {seg('residentialStatus', 'Residential status', residentialFor(data.category).map((r) => ({ key: r.key, label: r.label })), { req: true, hint: data.category === 'nri' ? 'Pick OCI if you hold an Overseas Citizen of India card.' : data.category === 'ind' ? undefined : 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
           <div className="f full"><label htmlFor="f-address">Address for service <i>*</i></label>
-            <textarea id="f-address" rows={2} className={errors.address ? 'bad' : undefined} value={data.address || ''} onChange={(e) => set('address', e.target.value)} /><Err k="address" /></div>
+            <textarea id="f-address" rows={2} className={errors.address ? 'bad' : undefined} value={data.address || ''} onChange={(e) => { set('address', e.target.value); if (data.commSame) set('commAddress', e.target.value); }} /><Err k="address" /></div>
+          {hasCommAddress(data.category) ? (
+            <div className="f full"><label htmlFor="f-comm">Communication address <i>*</i></label>
+              <label className="tag" style={{ alignSelf: 'flex-start', marginBottom: 8 }}><input type="checkbox" checked={!!data.commSame} onChange={(e) => { set('commSame', e.target.checked); if (e.target.checked) set('commAddress', data.address || ''); }} />Same as above</label>
+              <textarea id="f-comm" rows={2} className={errors.commAddress ? 'bad' : undefined} value={(data.commSame ? data.address : data.commAddress) || ''} readOnly={!!data.commSame} onChange={(e) => set('commAddress', e.target.value)} /><Err k="commAddress" /></div>
+          ) : null}
         </div>
       </div>
       <div className="group">
@@ -368,7 +376,7 @@ export default function KycApp(p: Props) {
             {select('b1.type', 'Type of account', b1Types, { req: true })}
             {data.category === 'ind' ? null : data.b1?.type === 'Other' ? text('b1.typeOther', 'Other account type', { req: true }) : <div className="f"><label htmlFor="f-b1.typeOther">Other account type</label><input id="f-b1.typeOther" placeholder="Only if you picked Other" disabled /></div>}
             {text('b1.holder', 'Account holder name(s)', { req: true })}
-            {seg('b1.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }, { key: 'Joint', label: 'Joint' }], { req: true })}
+            {seg('b1.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }, ...(jointAllowed(data.category) ? [{ key: 'Joint', label: 'Joint' }] : [])], { req: true })}
             <div className="f"><label htmlFor="f-b1.ifsc">IFSC / SWIFT / BIC / IBAN <i>*</i></label>
               <input id="f-b1.ifsc" className={errors['b1.ifsc'] ? 'bad' : undefined} value={data.b1?.ifsc || ''} onChange={(e) => set('b1.ifsc', e.target.value.toUpperCase())} onBlur={() => lookup('b1')} />
               <Err k="b1.ifsc" />{!errors['b1.ifsc'] && ifscName.b1 && IFSC_RE.test(data.b1?.ifsc || '') ? <span className="ok"><I id="check" />{ifscName.b1}</span> : null}</div>
@@ -395,7 +403,7 @@ export default function KycApp(p: Props) {
           {data.b2?.same ? null : (
             <div className="fields two">
               {seg('b2.type', 'Type of account', b2TypesFor(data.category).map((t) => ({ key: t, label: t })), { req: true })}
-              {seg('b2.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }, ...(b2JointAllowed(data.category) ? [{ key: 'Joint', label: 'Joint' }] : [])], { req: true })}
+              {seg('b2.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }, ...(jointAllowed(data.category) ? [{ key: 'Joint', label: 'Joint' }] : [])], { req: true })}
               {text('b2.holder', 'Account holder name(s)', { req: true })}
               {text('b2.bank', 'Bank name and branch', { req: true })}
               <div className="f"><label htmlFor="f-b2.ifsc">IFSC <i>*</i></label>

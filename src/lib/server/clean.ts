@@ -19,6 +19,8 @@ export function cleanData(raw: unknown): KycData {
     dob: /^\d{4}-\d{2}-\d{2}$/.test(r.dob || '') ? r.dob : undefined,
     mobile: str(r.mobile, 30),
     address: str(r.address, 600),
+    commSame: r.commSame === true ? true : undefined,
+    commAddress: r.commSame === true ? str(r.address, 600) : str(r.commAddress, 600),
     residentialStatus: pick(r.residentialStatus, ['resident', 'nri', 'oci', 'entity'] as const),
     contribution: digits(r.contribution),
     pius: digits(r.pius, 6),

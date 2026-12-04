@@ -4,7 +4,7 @@ import path from 'path';
 import { PDFDocument, PDFFont, PDFPage, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import {
-  B1_TYPES, DECLARATIONS, INCLUDE_RECEIVING_ACCOUNT_NUMBER, categoryLabel, docsFor, receivingAccount, residentialLabel, type KycData,
+  B1_TYPES, DECLARATIONS, INCLUDE_RECEIVING_ACCOUNT_NUMBER, categoryLabel, commAddressOf, docsFor, hasCommAddress, receivingAccount, residentialLabel, type KycData,
 } from '../form-config';
 import { fmtDate, fmtDateTime, inr } from '../format';
 
@@ -190,6 +190,7 @@ async function drawForm(doc: PDFDocument, f: FormInput, docRefs: Map<string, str
   row('Email Address', `${f.email} (verified by OTP)`);
   row('Mobile Number', d.mobile);
   row('Address for Service', d.address);
+  if (hasCommAddress(d.category)) row('Communication Address', commAddressOf(d));
   row('Residential Status', residentialLabel(d.residentialStatus));
   row('Proposed Contribution (₹)', inr(d.contribution));
   row("Proposed PIU's (Nos)", d.pius);
