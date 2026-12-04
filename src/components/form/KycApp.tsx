@@ -275,7 +275,7 @@ export default function KycApp(p: Props) {
       {bannerEl}
       <div className="group">
         <h3 className="gtitle"><span className="n">A</span>Who is investing?</h3>
-        <div className={`choices${errors.category ? ' bad' : ''}`} role="radiogroup" aria-label="Who is investing?">
+        <div className={`choices three${errors.category ? ' bad' : ''}`} role="radiogroup" aria-label="Who is investing?">
           {cats.map((c) => (
             <label key={c.key} className="choice">
               <input type="radio" name="cat" checked={data.category === c.key} onChange={() => {
