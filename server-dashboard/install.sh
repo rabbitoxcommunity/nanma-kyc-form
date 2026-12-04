@@ -56,8 +56,17 @@ if [ -z "$node_major" ] || [ "$node_major" -lt 18 ]; then
   curl -fsSL https://deb.nodesource.com/setup_20.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null
 fi
-NODE="$(command -v node)"
+NODE="$(readlink -f "$(command -v node)")"
 ok "Node.js $(node -v) at $NODE"
+# The service runs as a limited user. If node lives somewhere it can't reach (e.g. nvm under /root),
+# give the dashboard its own copy of the node binary.
+if ! su -s /bin/sh nobody -c "test -x '$NODE'" 2>/dev/null; then
+  mkdir -p /opt/server-dash/bin
+  cp -f "$NODE" /opt/server-dash/bin/node && chmod 755 /opt/server-dash/bin /opt/server-dash/bin/node
+  NODE=/opt/server-dash/bin/node
+  "$NODE" -v >/dev/null || die "could not copy Node.js for the dashboard."
+  ok "Copied Node.js to $NODE so the dashboard user can run it"
+fi
 owner="$(ss -ltnpH "sport = :$PORT" 2>/dev/null | sed -n 's/.*users:((\"\([^"]*\)".*/\1/p' | head -1)"
 if [ -n "$owner" ] && ! systemctl is-active --quiet server-dash; then die "port $PORT is already used by '$owner'."; fi
 ok "Port $PORT is free for the dashboard"
@@ -73,7 +82,7 @@ for f in server.js public/index.html public/login.html public/app.css public/app
 done
 "$NODE" --check "$tmp/server.js" || die "downloaded server.js is broken; nothing was changed."
 cp -r "$tmp/." "$APP_DIR/"
-chown -R root:root "$APP_DIR"; chmod -R u=rwX,go=rX "$APP_DIR"
+chown -R root:root "$APP_DIR"; chmod -R u=rwX,go=rX "$APP_DIR"; chmod 755 /opt
 chown "$SVC_USER:$SVC_USER" "$STATE_DIR"; chmod 700 "$STATE_DIR"
 ok "Files in $APP_DIR"
 
@@ -142,7 +151,7 @@ EOF
 systemctl daemon-reload
 systemctl enable server-dash >/dev/null 2>&1
 systemctl restart server-dash
-for i in $(seq 1 20); do curl -fsS -o /dev/null "http://127.0.0.1:$PORT/login" && break; sleep 1; done
+for i in $(seq 1 20); do curl -fs -o /dev/null "http://127.0.0.1:$PORT/login" && break; sleep 1; done
 curl -fsS -o /dev/null "http://127.0.0.1:$PORT/login" || { journalctl -u server-dash -n 30 --no-pager; die "the dashboard did not start."; }
 ok "Running on 127.0.0.1:$PORT and set to start after a reboot"
 
