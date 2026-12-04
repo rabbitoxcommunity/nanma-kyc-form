@@ -13,7 +13,7 @@ const cell = (v: unknown) => {
 export const GET = route(async () => {
   await requireAdmin();
   const list = await Invite.find().sort({ createdAt: -1 }).lean();
-  const head = ['Reference', 'Name', 'Email', 'Mobile', 'Status', 'Verified by LLP', 'Category', 'PAN', 'Date of birth / incorporation', 'Address', 'Communication address', 'Residential status',
+  const head = ['Reference', 'Name', 'Email', 'Mobile', 'Status', 'Verified by LLP', 'Category', 'PAN', 'Date of birth / incorporation', 'Permanent address', 'Communication address', 'Residential status',
     'Contribution (INR)', 'PIUs', 'Source of funds', 'Nominee', 'Nominee relationship', 'Nominee email', 'Nominee mobile', 'Pays from: bank', 'Pays from: account', 'Pays from: IFSC/SWIFT',
     'Receives into: bank', 'Receives into: IFSC', 'Invited', 'Link expires', 'Submitted', 'Documents'];
   const rows = list.map((i) => {

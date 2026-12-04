@@ -189,7 +189,7 @@ async function drawForm(doc: PDFDocument, f: FormInput, docRefs: Map<string, str
   row('Date of Birth / Incorporation', d.dob ? fmtDate(d.dob) : '');
   row('Email Address', `${f.email} (verified by OTP)`);
   row('Mobile Number', d.mobile);
-  row('Address for Service', d.address);
+  row('Permanent Address', d.address);
   if (hasCommAddress(d.category)) row('Communication Address', commAddressOf(d));
   row('Residential Status', residentialLabel(d.residentialStatus));
   row('Proposed Contribution (₹)', inr(d.contribution));

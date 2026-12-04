@@ -57,7 +57,7 @@ export type DocDef = { key: string; label: string; required: boolean; hint?: str
 export const DOCS_EVERY: DocDef[] = [
   { key: 'pan', label: 'PAN card', required: true },
   { key: 'photo', label: 'Recent photograph', required: true, hint: 'Of you, or each authorised signatory' },
-  { key: 'address', label: 'Proof of address for service', required: true, hint: 'Must match the address and email you gave' },
+  { key: 'address', label: 'Proof of permanent address', required: true, hint: 'Must match the address and email you gave' },
   { key: 'signature', label: 'Specimen signature', required: true, hint: 'Of you, or each authorised signatory' },
 ];
 
@@ -80,7 +80,7 @@ export const DOCS_BY_CATEGORY: Record<CategoryKey, { title: string; docs: DocDef
       { key: 'nri_visa', label: 'Visa, residence permit or equivalent', required: true },
       { key: 'nri_residence', label: 'Proof of residence', required: true, hint: 'Of the country you live in' },
       { key: 'nri_overseas_addr', label: 'Overseas address proof', required: true, hint: 'Utility bill, bank statement or government document' },
-      { key: 'nri_indian_addr', label: 'Indian address proof', required: false, hint: 'Only if you gave an Indian address for service' },
+      { key: 'nri_indian_addr', label: 'Indian address proof', required: false, hint: 'Only if you gave an Indian permanent address' },
       { key: 'nri_sched3', label: 'Schedule III declaration (NRI/OCI admission)', required: true, hint: 'Required under Clause 7.8(d) of the LLP Agreement' },
       { key: 'nri_tin', label: 'TIN (Tax Identification Number)', required: false, hint: 'Issued by the country you live in' },
       { key: 'nri_rescert', label: 'Residential certificate', required: false, hint: 'Issued by the country you live in' },
@@ -167,7 +167,7 @@ export type BankTo = { same?: boolean; type?: string; soleJoint?: string; holder
 
 /** Individual and NRI / OCI investors also give a communication address. */
 export const hasCommAddress = (category?: string) => category === 'ind' || category === 'nri';
-/** The communication address, following the address for service when "Same as above" is ticked. */
+/** The communication address, following the permanent address when "Same as above" is ticked. */
 export const commAddressOf = (d: { address?: string; commAddress?: string; commSame?: boolean; category?: string }) =>
   !hasCommAddress(d.category) ? undefined : d.commSame ? d.address : d.commAddress;
 

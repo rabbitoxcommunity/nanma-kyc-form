@@ -297,7 +297,7 @@ export default function KycApp(p: Props) {
           <div className="f"><label htmlFor="f-email">Email</label><input id="f-email" value={email} readOnly /><span className="ok"><I id="check" />Verified</span></div>
           {text('mobile', 'Mobile number', { req: true, type: 'tel', mode: 'tel', hint: 'Include the country code.', auto: 'tel' })}
           {seg('residentialStatus', 'Residential status', residentialFor(data.category).map((r) => ({ key: r.key, label: r.label })), { req: true, hint: data.category === 'nri' ? 'Pick OCI if you hold an Overseas Citizen of India card.' : data.category === 'ind' ? undefined : 'Pick Entity for a company, firm, LLP, HUF or trust (not applicable).' })}
-          <div className="f full"><label htmlFor="f-address">Address for service <i>*</i></label>
+          <div className="f full"><label htmlFor="f-address">Permanent address <i>*</i></label>
             <textarea id="f-address" rows={2} className={errors.address ? 'bad' : undefined} value={data.address || ''} onChange={(e) => { set('address', e.target.value); if (data.commSame) set('commAddress', e.target.value); }} /><Err k="address" /></div>
           {hasCommAddress(data.category) ? (
             <div className="f full"><label htmlFor="f-comm">Communication address <i>*</i></label>

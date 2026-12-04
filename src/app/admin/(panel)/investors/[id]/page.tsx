@@ -33,7 +33,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
 
   const overview = done ? (
     <div className="pcols">
-      <Kv icon="user" title="Investor" rows={[['Name', d.name], ['Category', cat], ['PAN', d.pan], ['Date of birth', d.dob ? fmtDate(d.dob) : ''], ['Email', inv.email], ['Mobile', d.mobile || inv.mobile], ['Address for service', d.address], ...(hasCommAddress(d.category) ? [['Communication address', commAddressOf(d)] as [string, string | undefined]] : []), ['Residence', residentialLabel(d.residentialStatus)]]} />
+      <Kv icon="user" title="Investor" rows={[['Name', d.name], ['Category', cat], ['PAN', d.pan], ['Date of birth', d.dob ? fmtDate(d.dob) : ''], ['Email', inv.email], ['Mobile', d.mobile || inv.mobile], ['Permanent address', d.address], ...(hasCommAddress(d.category) ? [['Communication address', commAddressOf(d)] as [string, string | undefined]] : []), ['Residence', residentialLabel(d.residentialStatus)]]} />
       <Kv icon="bank" title="Contribution" rows={[['Amount', <span className="tnum" key="a">{inr(d.contribution)}</span>], ['PIUs', d.pius], ['Source of funds', (d.sources || []).map((s) => (s === 'Other' && d.sourceOther ? `Other (${d.sourceOther})` : s)).join(', ')], ['Nominee', d.nomineeName ? `${d.nomineeName}${d.nomineeRelation ? ` (${d.nomineeRelation})` : ''}` : ''], ['Nominee email', d.nomineeEmail], ['Nominee mobile', d.nomineeMobile]]} />
       {inv.signature?.file ? (
         <div className="panel"><p className="ptitle"><I id="pen" />Signature · {inv.signature?.method === 'typed' ? 'Typed name + OTP' : 'Drawn signature'}</p>
