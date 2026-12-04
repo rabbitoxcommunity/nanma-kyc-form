@@ -121,8 +121,9 @@ export default function KycApp(p: Props) {
     // Both accounts are always sole accounts.
     if (data.b1?.soleJoint !== 'Sole') set('b1.soleJoint', 'Sole');
     if (!data.b2?.same && data.b2?.soleJoint !== 'Sole') set('b2.soleJoint', 'Sole');
-    // NRI / OCI: the receiving account is always an NRO account.
-    if (data.category === 'nri' && !data.b2?.same && data.b2?.type !== 'NRO') set('b2.type', 'NRO');
+    // The receiving account has one allowed type per category (Resident or NRO), so pick it.
+    const b2Opts = b2TypesFor(data.category);
+    if (b2Opts.length === 1 && !data.b2?.same && data.b2?.type !== b2Opts[0]) set('b2.type', b2Opts[0]);
     if (data.b2?.same && !b2SameAllowed(data.b1?.type, data.category, data.b1?.soleJoint)) set('b2.same', false);
   }, [view, loaded, data.category, data.b1?.type, data.b1?.mode, data.b1?.currency, data.b1?.soleJoint, data.b2?.same, data.b2?.type, data.b2?.soleJoint, set]);
 
@@ -373,7 +374,6 @@ export default function KycApp(p: Props) {
           <h3 className="gtitle"><span className="n">A</span>Account you&apos;ll pay from</h3>
           <div className="fields two">
             {select('b1.type', 'Type of account', b1Types, { req: true })}
-            {data.category === 'ind' ? null : data.b1?.type === 'Other' ? text('b1.typeOther', 'Other account type', { req: true }) : <div className="f"><label htmlFor="f-b1.typeOther">Other account type</label><input id="f-b1.typeOther" placeholder="Only if you picked Other" disabled /></div>}
             {text('b1.holder', 'Account holder name(s)', { req: true })}
             {seg('b1.soleJoint', 'Sole or joint', [{ key: 'Sole', label: 'Sole' }], { req: true })}
             <div className="f"><label htmlFor="f-b1.ifsc">IFSC / SWIFT / BIC / IBAN <i>*</i></label>
@@ -397,7 +397,7 @@ export default function KycApp(p: Props) {
           <h3 className="gtitle"><span className="n">B</span>Account you&apos;ll receive into</h3>
           <label className="decl" style={{ marginBottom: 18, opacity: sameOk ? 1 : 0.6 }}>
             <input type="checkbox" checked={!!data.b2?.same} disabled={!sameOk && !data.b2?.same} onChange={(e) => set('b2.same', e.target.checked)} />
-            <span><b>Same as the account above</b><p>{data.category === 'nri' ? 'Only possible for a sole NRO account.' : 'Only possible for a Resident or NRO account.'}</p></span></label>
+            <span><b>Same as the account above</b><p>{data.category === 'nri' ? 'Only possible for a sole NRO account.' : 'Only possible for a resident savings / current account.'}</p></span></label>
           <Err k="b2.same" />
           {data.b2?.same ? null : (
             <div className="fields two">

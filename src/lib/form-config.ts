@@ -6,7 +6,7 @@
  * Set this to true to add an "Account number" field to 5.2 in the form,
  * the validation, the CMS and the PDF.
  */
-export const INCLUDE_RECEIVING_ACCOUNT_NUMBER = false;
+export const INCLUDE_RECEIVING_ACCOUNT_NUMBER = true;
 
 export const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 export const ALLOWED_UPLOAD_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
@@ -37,7 +37,7 @@ export const SOURCES = ['Salary / savings', 'Business income', 'Sale of property
 export const RELATIONS = ['Spouse', 'Son', 'Daughter', 'Parent', 'Sibling', 'Other'];
 export const CAPACITIES = ['Self', 'Authorised signatory'];
 
-export const B1_TYPES = ['Resident savings / current', 'NRO', 'NRE', 'FCNR (B)', 'Overseas / foreign bank account', 'Other'];
+export const B1_TYPES = ['Resident savings / current', 'NRO', 'NRE', 'FCNR (B)', 'Overseas / foreign bank account'];
 /** Individual – Resident investors can only pay from a resident savings or current account. */
 export const b1TypesFor = (category?: string) => (category === 'ind' ? [B1_TYPES[0]] : B1_TYPES);
 export const B1_MODES = ['NEFT / RTGS', 'Cheque', 'SWIFT / wire transfer', 'Other'];
@@ -125,8 +125,8 @@ export function docsFor(data: KycData): DocDef[] {
   return [...DOCS_EVERY, ...catDocs, ...bank];
 }
 
-/** NRI / OCI investors receive into a sole NRO account only. */
-export const b2TypesFor = (category?: string) => (category === 'nri' ? ['NRO'] : B2_TYPES);
+/** Individuals receive into a Resident account only; NRI / OCI investors into an NRO account only. */
+export const b2TypesFor = (category?: string) => (category === 'nri' ? ['NRO'] : category === 'ind' ? ['Resident'] : B2_TYPES);
 export const b2SameAllowed = (b1Type?: string, category?: string, b1SoleJoint?: string) =>
   category === 'nri'
     ? b1Type === 'NRO' && b1SoleJoint === 'Sole'
@@ -184,7 +184,7 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
     if (b.mode === 'Other') req('b1.modeOther', b.modeOther);
     const r = d.b2 ?? {};
     if (r.same) {
-      if (!b2SameAllowed(b.type, d.category, b.soleJoint)) e['b2.same'] = d.category === 'nri' ? 'Only possible when the account above is a sole NRO account' : 'Only possible when the account above is a Resident or NRO account';
+      if (!b2SameAllowed(b.type, d.category, b.soleJoint)) e['b2.same'] = d.category === 'nri' ? 'Only possible when the account above is a sole NRO account' : 'Only possible when the account above is a resident savings / current account';
     } else {
       req('b2.type', r.type);
       if (r.type && !b2TypesFor(d.category).includes(r.type)) e['b2.type'] = 'Pick one of the listed account types';
