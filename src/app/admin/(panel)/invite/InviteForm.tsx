@@ -67,7 +67,7 @@ export default function InviteForm({ used, max, defaultDays }: { used: number; m
         <div>
           <h3 className="gtitle"><span className="n"><I id="user" /></span>Investor</h3>
           <div className="fields">
-            <div className="f"><label htmlFor="c-name">Investor or entity name <i>*</i></label><input id="c-name" name="name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
+            <div className="f"><label htmlFor="c-name">Investor name <i>*</i></label><input id="c-name" name="name" required value={name} onChange={(e) => setName(e.target.value)} /></div>
             <div className="f"><label htmlFor="c-email">Email <i>*</i></label><input id="c-email" name="email" type="email" required /><span className="hint">The link and every OTP go here.</span></div>
             <div className="f"><label htmlFor="c-mob">Mobile number <i>*</i></label><input id="c-mob" name="mobile" type="tel" inputMode="tel" autoComplete="tel" required /><span className="hint">Include the country code, for example +91 98765 43210.</span></div>
             <div className="f"><label htmlFor="c-cat">Category</label><Select id="c-cat" name="category" defaultValue="" height={48}

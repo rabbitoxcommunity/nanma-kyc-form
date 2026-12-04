@@ -21,7 +21,7 @@ export function cleanData(raw: unknown): KycData {
     address: str(r.address, 600),
     commSame: r.commSame === true ? true : undefined,
     commAddress: r.commSame === true ? str(r.address, 600) : str(r.commAddress, 600),
-    residentialStatus: pick(r.residentialStatus, ['resident', 'nri', 'oci', 'entity'] as const),
+    residentialStatus: pick(r.residentialStatus, ['resident', 'nri', 'oci'] as const),
     contribution: digits(r.contribution),
     pius: digits(r.pius, 6),
     sources: Array.isArray(r.sources) ? r.sources.filter((x: unknown) => SOURCES.includes(x as string)) : undefined,
@@ -31,12 +31,12 @@ export function cleanData(raw: unknown): KycData {
     nomineeEmail: str(r.nomineeEmail, 200)?.toLowerCase(),
     nomineeMobile: str(r.nomineeMobile, 30),
     b1: {
-      type: str(b1.type, 60), typeOther: str(b1.typeOther, 100), holder: str(b1.holder, 200), soleJoint: pick(b1.soleJoint, ['Sole', 'Joint'] as const),
+      type: str(b1.type, 60), typeOther: str(b1.typeOther, 100), holder: str(b1.holder, 200), soleJoint: pick(b1.soleJoint, ['Sole'] as const),
       ifsc: str(b1.ifsc, 40)?.toUpperCase(), bank: str(b1.bank, 200), account: str(b1.account, 40), country: str(b1.country, 80),
       currency: str(b1.currency, 10)?.toUpperCase(), amount: digits(b1.amount), mode: str(b1.mode, 60), modeOther: str(b1.modeOther, 100),
     },
     b2: {
-      same: bool(b2.same), type: pick(b2.type, ['Resident', 'NRO'] as const), soleJoint: pick(b2.soleJoint, ['Sole', 'Joint'] as const),
+      same: bool(b2.same), type: pick(b2.type, ['Resident', 'NRO'] as const), soleJoint: pick(b2.soleJoint, ['Sole'] as const),
       holder: str(b2.holder, 200), bank: str(b2.bank, 200), ifsc: str(b2.ifsc, 20)?.toUpperCase(), account: str(b2.account, 40),
     },
     decl: { funds: bool(decl.funds), residence: bool(decl.residence), consent: bool(decl.consent), accurate: bool(decl.accurate) },

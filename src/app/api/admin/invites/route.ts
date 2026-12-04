@@ -9,7 +9,7 @@ export const POST = route(async (req) => {
   await requireAdmin();
   const b = await body<Record<string, string>>(req);
   const name = str(b.name, 200), email = str(b.email, 200)?.toLowerCase(), mobile = str(b.mobile, 30);
-  if (!name) fail(400, 'Enter the investor or entity name.');
+  if (!name) fail(400, 'Enter the investor name.');
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'Enter a valid email.');
   if (!mobile || mobile.replace(/\D/g, '').length < 8) fail(400, 'Enter the mobile number with country code.');
   const category = CATEGORIES.some((c) => c.key === b.category) ? b.category : '';

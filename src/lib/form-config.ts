@@ -11,16 +11,11 @@ export const INCLUDE_RECEIVING_ACCOUNT_NUMBER = false;
 export const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 export const ALLOWED_UPLOAD_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
 
-export type CategoryKey = 'ind' | 'nri' | 'co' | 'firm' | 'llp' | 'huf' | 'trust';
+export type CategoryKey = 'ind' | 'nri';
 
 export const CATEGORIES: { key: CategoryKey; label: string; short: string; icon: string }[] = [
   { key: 'ind', label: 'Individual – Resident', short: 'Individual', icon: 'user' },
   { key: 'nri', label: 'NRI / OCI', short: 'NRI / OCI', icon: 'globe' },
-  { key: 'co', label: 'Company', short: 'Company', icon: 'building' },
-  { key: 'firm', label: 'Partnership Firm', short: 'Partnership', icon: 'hands' },
-  { key: 'llp', label: 'LLP', short: 'LLP', icon: 'hands' },
-  { key: 'huf', label: 'HUF', short: 'HUF', icon: 'home' },
-  { key: 'trust', label: 'Trust / Society / Other', short: 'Trust, society or other body', icon: 'leaf' },
 ];
 export const categoryLabel = (k?: string) => CATEGORIES.find((c) => c.key === k)?.label ?? '—';
 
@@ -28,21 +23,19 @@ export const RESIDENTIAL = [
   { key: 'resident', label: 'Resident' },
   { key: 'nri', label: 'NRI' },
   { key: 'oci', label: 'OCI' },
-  { key: 'entity', label: 'Entity' },
 ] as const;
-/** NRI / OCI investors can only be NRI or OCI. */
-/** Individual – Resident is always Resident; NRI / OCI picks NRI or OCI; entities can pick any. */
+/** Individual – Resident is always Resident; NRI / OCI picks NRI or OCI. */
 export const residentialFor = (category?: string) =>
   category === 'ind' ? RESIDENTIAL.filter((r) => r.key === 'resident')
   : category === 'nri' ? RESIDENTIAL.filter((r) => r.key === 'nri' || r.key === 'oci') : [...RESIDENTIAL];
-/** Individual and NRI / OCI invites only offer the two personal categories; entity types are hidden. */
-export const categoriesFor = (preset?: string) => (preset === 'ind' || preset === 'nri' ? CATEGORIES.filter((c) => c.key === 'ind' || c.key === 'nri') : CATEGORIES);
+/** Every invite offers Individual and NRI / OCI. */
+export const categoriesFor = (_preset?: string) => CATEGORIES;
 export const residentialLabel = (k?: string) =>
-  k === 'entity' ? 'Not applicable – Entity' : RESIDENTIAL.find((r) => r.key === k)?.label ?? '—';
+  RESIDENTIAL.find((r) => r.key === k)?.label ?? '—';
 
 export const SOURCES = ['Salary / savings', 'Business income', 'Sale of property', 'Investments', 'Other'];
 export const RELATIONS = ['Spouse', 'Son', 'Daughter', 'Parent', 'Sibling', 'Other'];
-export const CAPACITIES = ['Self', 'Director', 'Partner', 'Designated partner', 'Karta', 'Trustee', 'Authorised signatory'];
+export const CAPACITIES = ['Self', 'Authorised signatory'];
 
 export const B1_TYPES = ['Resident savings / current', 'NRO', 'NRE', 'FCNR (B)', 'Overseas / foreign bank account', 'Other'];
 /** Individual – Resident investors can only pay from a resident savings or current account. */
@@ -61,7 +54,6 @@ export const DOCS_EVERY: DocDef[] = [
   { key: 'signature', label: 'Specimen signature', required: true, hint: 'Of you, or each authorised signatory' },
 ];
 
-const AS = 'As per the individual or NRI/OCI list';
 export const DOCS_BY_CATEGORY: Record<CategoryKey, { title: string; docs: DocDef[] }> = {
   ind: {
     title: 'Individual – resident in India',
@@ -84,74 +76,6 @@ export const DOCS_BY_CATEGORY: Record<CategoryKey, { title: string; docs: DocDef
       { key: 'nri_sched3', label: 'Schedule III declaration (NRI/OCI admission)', required: true, hint: 'Required under Clause 7.8(d) of the LLP Agreement' },
       { key: 'nri_tin', label: 'TIN (Tax Identification Number)', required: false, hint: 'Issued by the country you live in' },
       { key: 'nri_rescert', label: 'Residential certificate', required: false, hint: 'Issued by the country you live in' },
-    ],
-  },
-  co: {
-    title: 'Company',
-    docs: [
-      { key: 'co_coi', label: 'Certificate of Incorporation', required: true, hint: 'Include any change-of-name certificate' },
-      { key: 'co_moa', label: 'Memorandum and Articles of Association', required: true, hint: 'Current version' },
-      { key: 'co_pan', label: 'PAN of the company', required: true },
-      { key: 'co_board', label: 'Board resolution', required: true, hint: 'Authorising the investment, amount and signatory' },
-      { key: 'co_directors', label: 'List of directors with DIN', required: true, hint: 'Certified by a director or company secretary' },
-      { key: 'co_shares', label: 'Shareholding pattern', required: true, hint: 'To identify beneficial owners' },
-      { key: 'co_bo', label: 'Beneficial ownership declaration', required: true, hint: 'Every person holding more than 25%, directly or indirectly' },
-      { key: 'co_kyc', label: 'KYC of each authorised signatory', required: true, hint: AS },
-      { key: 'co_fin', label: 'Latest audited financial statements', required: true },
-      { key: 'co_gst', label: 'GST registration certificate', required: false, hint: 'Only if registered' },
-      { key: 'co_auth', label: 'Confirmation of corporate authority', required: true, hint: 'Investment is within the objects and Companies Act approvals are in place' },
-    ],
-  },
-  firm: {
-    title: 'Partnership firm',
-    docs: [
-      { key: 'firm_deed', label: 'Partnership deed', required: true, hint: 'Include every supplementary deed' },
-      { key: 'firm_reg', label: 'Certificate of registration', required: false, hint: 'Only if the firm is registered' },
-      { key: 'firm_pan', label: 'PAN of the firm', required: true },
-      { key: 'firm_consent', label: 'Resolution or consent letter of all partners', required: true, hint: 'Authorising the investment and naming the signatory' },
-      { key: 'firm_partners', label: 'List of partners', required: true, hint: 'With PAN and an ID document for each' },
-      { key: 'firm_bo', label: 'Beneficial ownership declaration', required: true, hint: 'Every partner holding more than 15%' },
-      { key: 'firm_kyc', label: 'KYC of the authorised signatory', required: true, hint: AS },
-      { key: 'firm_fin', label: 'Latest financial statements', required: true },
-      { key: 'firm_permit', label: 'Confirmation that the deed permits the investment', required: true },
-    ],
-  },
-  llp: {
-    title: 'Limited liability partnership',
-    docs: [
-      { key: 'llp_coi', label: 'Certificate of Incorporation and LLPIN', required: true },
-      { key: 'llp_agreement', label: 'LLP Agreement', required: true, hint: 'Include every supplementary agreement' },
-      { key: 'llp_pan', label: 'PAN of the LLP', required: true },
-      { key: 'llp_resolution', label: 'Resolution of the designated partners', required: true, hint: 'Authorising the investment and naming the signatory' },
-      { key: 'llp_partners', label: 'List of partners and designated partners', required: true, hint: 'With DPIN for each designated partner' },
-      { key: 'llp_bo', label: 'Beneficial ownership declaration', required: true, hint: 'Every partner holding more than 15%' },
-      { key: 'llp_kyc', label: 'KYC of the authorised signatory', required: true, hint: AS },
-      { key: 'llp_forms', label: 'Latest Form 8 and Form 11, or audited accounts', required: true },
-      { key: 'llp_permit', label: 'Confirmation that the LLP Agreement permits the investment', required: true },
-    ],
-  },
-  huf: {
-    title: 'Hindu Undivided Family',
-    docs: [
-      { key: 'huf_pan', label: 'PAN of the HUF', required: true },
-      { key: 'huf_deed', label: 'Deed of declaration of the HUF', required: false, hint: 'Only if one exists' },
-      { key: 'huf_karta_kyc', label: 'KYC of the Karta', required: true, hint: AS },
-      { key: 'huf_coparceners', label: 'List of coparceners', required: true, hint: 'Declared by the Karta' },
-      { key: 'huf_karta_decl', label: 'Declaration by the Karta', required: true, hint: 'Funds are HUF funds, for the HUF, and the Karta is authorised' },
-      { key: 'huf_bank', label: 'Bank account proof of the HUF', required: true, hint: 'Account in the name of the HUF, not the Karta' },
-    ],
-  },
-  trust: {
-    title: 'Trust, society or other body',
-    docs: [
-      { key: 'trust_deed', label: 'Trust deed, bye-laws or constitution', required: true, hint: 'Current version' },
-      { key: 'trust_reg', label: 'Certificate of registration', required: true, hint: 'Registrar, Charity Commissioner or other authority' },
-      { key: 'trust_pan', label: 'PAN of the trust or society', required: true },
-      { key: 'trust_resolution', label: 'Resolution of trustees or governing body', required: true, hint: 'Authorising the investment and naming the signatory' },
-      { key: 'trust_list', label: 'List of trustees or office bearers', required: true, hint: 'With KYC for each, as per the individual or NRI/OCI list' },
-      { key: 'trust_bo', label: 'Beneficial ownership or list of beneficiaries', required: false, hint: 'Where determinate' },
-      { key: 'trust_permit', label: 'Confirmation that the constitution permits the investment', required: true },
-      { key: 'trust_tax', label: 'Tax exemption status', required: true, hint: 'Say whether registered under a tax-exemption provision' },
     ],
   },
 };
@@ -192,7 +116,7 @@ export const DECLARATIONS: { key: keyof NonNullable<KycData['decl']>; title: str
 
 /** Every document that applies to this investor, in display order, with requiredness resolved. */
 export function docsFor(data: KycData): DocDef[] {
-  const cat = DOCS_BY_CATEGORY[data.category ?? 'ind'];
+  const cat = DOCS_BY_CATEGORY[data.category as CategoryKey] ?? DOCS_BY_CATEGORY.ind;
   const nominee = !!data.nomineeName?.trim();
   const catDocs = cat.docs.map((d) =>
     (d.key === 'ind_nom_pan' || d.key === 'ind_nom_id') && nominee ? { ...d, required: true } : d,
@@ -203,11 +127,9 @@ export function docsFor(data: KycData): DocDef[] {
 
 /** NRI / OCI investors receive into a sole NRO account only. */
 export const b2TypesFor = (category?: string) => (category === 'nri' ? ['NRO'] : B2_TYPES);
-/** Individual and NRI / OCI investors pay from and receive into sole accounts only. */
-export const jointAllowed = (category?: string) => category !== 'ind' && category !== 'nri';
 export const b2SameAllowed = (b1Type?: string, category?: string, b1SoleJoint?: string) =>
   category === 'nri'
-    ? b1Type === 'NRO' && b1SoleJoint !== 'Joint'
+    ? b1Type === 'NRO' && b1SoleJoint === 'Sole'
     : b1Type === 'Resident savings / current' || b1Type === 'NRO';
 
 export const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -252,7 +174,7 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
     if (b.type === 'Other') req('b1.typeOther', b.typeOther);
     req('b1.holder', b.holder);
     req('b1.soleJoint', b.soleJoint);
-    if (b.soleJoint === 'Joint' && !jointAllowed(d.category)) e['b1.soleJoint'] = 'Only a sole account is accepted';
+    if (b.soleJoint && b.soleJoint !== 'Sole') e['b1.soleJoint'] = 'Only a sole account is accepted';
     req('b1.ifsc', b.ifsc);
     req('b1.bank', b.bank);
     req('b1.account', b.account);
@@ -267,7 +189,7 @@ export function validateStep(step: number, d: KycData): Record<string, string> {
       req('b2.type', r.type);
       if (r.type && !b2TypesFor(d.category).includes(r.type)) e['b2.type'] = 'Pick one of the listed account types';
       req('b2.soleJoint', r.soleJoint);
-      if (r.soleJoint === 'Joint' && !jointAllowed(d.category)) e['b2.soleJoint'] = 'Only a sole account is accepted';
+      if (r.soleJoint && r.soleJoint !== 'Sole') e['b2.soleJoint'] = 'Only a sole account is accepted';
       req('b2.holder', r.holder);
       req('b2.bank', r.bank);
       req('b2.ifsc', r.ifsc);

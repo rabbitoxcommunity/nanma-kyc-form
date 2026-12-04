@@ -10,7 +10,7 @@ import { crore, fmtRelative, fmtShort, initials, relDay } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
 const GROUPS: [string, string[]][] = [
-  ['Individual – Resident', ['ind']], ['NRI / OCI', ['nri']], ['Company', ['co']], ['Partnership / LLP', ['firm', 'llp']], ['HUF / Trust', ['huf', 'trust']],
+  ['Individual – Resident', ['ind']], ['NRI / OCI', ['nri']],
 ];
 
 export default async function Dashboard() {

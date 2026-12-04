@@ -183,10 +183,10 @@ async function drawForm(doc: PDFDocument, f: FormInput, docRefs: Map<string, str
   newPage(true);
 
   section('1. Investor Information');
-  row('Name of Investor / Entity', d.name);
+  row('Name of Investor', d.name);
   row('Investor Category', categoryLabel(d.category));
   row('PAN', d.pan);
-  row('Date of Birth / Incorporation', d.dob ? fmtDate(d.dob) : '');
+  row('Date of Birth', d.dob ? fmtDate(d.dob) : '');
   row('Email Address', `${f.email} (verified by OTP)`);
   row('Mobile Number', d.mobile);
   row('Permanent Address', d.address);
