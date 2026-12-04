@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Server dashboard</title>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/app.css"></head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/favicon.svg" alt="" width="28" height="28"><div><b id="host">Server</b><span id="sub" class="muted"></span></div></div>
+  <div class="right"><span id="updated" class="muted"></span>
+    <form method="post" action="/logout"><button class="ghost" type="submit">Log out</button></form></div>
+</header>
+<main id="app"><p class="muted pad">Loading…</p></main>
+<div id="tip" class="tip" hidden></div>
+<script src="/app.js"></script>
+</body></html>
