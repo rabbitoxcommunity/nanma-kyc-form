@@ -18,7 +18,7 @@ import { useConfirm } from '../ui/Confirm';
 type View = 'welcome' | 'verify' | 1 | 2 | 3 | 4 | 5 | 'done';
 type Props = {
   token: string; name: string; first: string; maskedEmail: string; openUntil: string; left: string;
-  verified: boolean; submitted: { reference: string } | null; sign: { drawn: boolean; typed: boolean };
+  verified: boolean; submitted: { reference: string } | null; returned?: { note: string; reference: string } | null; sign: { drawn: boolean; typed: boolean };
 };
 
 const indian = (v?: string) => (v ? Number(v).toLocaleString('en-IN') : '');
@@ -157,7 +157,7 @@ export default function KycApp(p: Props) {
   };
 
   /* ---------- header ---------- */
-  const heads: Record<string, string> = { welcome: `Welcome, ${p.first}`, verify: "Confirm it's you", done: 'Application received' };
+  const heads: Record<string, string> = { welcome: p.returned ? `Welcome back, ${p.first}` : `Welcome, ${p.first}`, verify: "Confirm it's you", done: 'Application received' };
   const header = (
     <header className="band"><div className="wrap">
       <div className="bar">
@@ -206,7 +206,9 @@ export default function KycApp(p: Props) {
       {saving === 'saving' ? 'Saving…' : saving === 'error' ? "Couldn't save. We'll try again." : 'Saved automatically'}
     </div>
   ) : null;
-  const bannerEl = banner ? <div className="banner" role="alert">{banner}</div> : null;
+  // A form returned by the LLP keeps the LLP's note in view on every step until it is submitted again.
+  const returnedEl = p.returned ? <ReturnedNote note={p.returned.note} /> : null;
+  const bannerEl = <>{banner ? <div className="banner" role="alert">{banner}</div> : null}{returnedEl}</>;
 
   /* ---------- field helpers ---------- */
   const Err = ({ k }: { k: string }) => (errors[k] ? <span className="ferr">{errors[k]}</span> : null);
@@ -460,7 +462,29 @@ export default function KycApp(p: Props) {
 }
 
 /* ================= Welcome ================= */
+function ReturnedNote({ note }: { note: string }) {
+  return (
+    <div className="returned" role="note">
+      <I id="pen" />
+      <div><b>Nanma Mall Thodupuzha LLP asked you to correct:</b>
+        <p>{note}</p>
+        <small>Everything you filled in and uploaded is already here. Change what&apos;s needed, then submit again from the last step.</small></div>
+    </div>
+  );
+}
+
 function Welcome({ p, onStart }: { p: Props; onStart: () => void }) {
+  if (p.returned) return (
+    <section>
+      <div className="card">
+        <h2 className="h2">Your KYC needs a few corrections</h2>
+        <p className="sub">The LLP team checked your application{p.returned.reference ? <> (<b>{p.returned.reference}</b>)</> : null} and sent it back to you.</p>
+        <ReturnedNote note={p.returned.note} />
+        <div className="actions"><button type="button" className="btn primary block" onClick={onStart}>Correct my KYC <I id="arrow" /></button></div>
+        <p className="saved"><I id="lock" />Link open until {p.openUntil}. This link is only for {p.name}. Please don&apos;t forward it.</p>
+      </div>
+    </section>
+  );
   return (
     <section>
       <div className="card">

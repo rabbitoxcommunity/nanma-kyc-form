@@ -71,6 +71,10 @@ const InviteSchema = new Schema({
     docsPages: Number,
   },
   verifiedAt: Date,
+  // Set when the LLP sends a submitted form back for corrections; cleared when the investor submits again.
+  returnedAt: Date,
+  returnNote: String,
+  returnCount: { type: Number, default: 0 },
   note: { type: String, default: '' },
 }, { timestamps: true, minimize: false });
 InviteSchema.index({ email: 1 });

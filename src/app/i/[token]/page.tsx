@@ -35,7 +35,7 @@ export default async function InvestorLink({ params }: { params: Promise<{ token
   const ok = /^[A-Za-z0-9_-]{20,64}$/.test(token);
   await db();
   const th = ok ? hashToken(token) : '';
-  const inv = ok ? await Invite.findOne({ tokenHash: th }, { name: 1, email: 1, expiresAt: 1, submittedAt: 1, revokedAt: 1, emailVerifiedAt: 1, reference: 1, deviceHash: 1 }).lean() : null;
+  const inv = ok ? await Invite.findOne({ tokenHash: th }, { name: 1, email: 1, expiresAt: 1, submittedAt: 1, revokedAt: 1, emailVerifiedAt: 1, reference: 1, deviceHash: 1, returnedAt: 1, returnNote: 1 }).lean() : null;
   const st = inv ? statusOf(inv) : 'rev';
   const verified = inv ? (await investorSession(th)) === String(inv._id) : false;
 
@@ -61,6 +61,7 @@ export default async function InvestorLink({ params }: { params: Promise<{ token
         left={msLeft < 86400000 ? `${Math.max(1, Math.ceil(msLeft / 3600000))} hours left` : `${days} day${days === 1 ? "" : "s"} left`}
         verified={verified}
         submitted={st === 'done' ? { reference: inv.reference || '' } : null}
+        returned={st === 'ret' ? { note: inv.returnNote || '', reference: inv.reference || '' } : null}
         sign={{ drawn: s.signDrawn, typed: s.signTyped }}
       />
       </ConfirmProvider>

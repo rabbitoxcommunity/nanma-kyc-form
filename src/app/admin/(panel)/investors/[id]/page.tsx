@@ -7,7 +7,7 @@ import { Event, Invite } from '@/lib/server/models';
 import { STATUS_LABEL, STATUS_TINT, STEPS, statusOf } from '@/lib/status';
 import { DECLARATIONS, INCLUDE_RECEIVING_ACCOUNT_NUMBER, categoryLabel, commAddressOf, hasCommAddress, receivingAccount, residentialLabel, type KycData } from '@/lib/form-config';
 import { fmtDate, fmtDateTime, inr, initials, mb } from '@/lib/format';
-import { AskDocs, NoteBox, Tabs } from './Client';
+import { AskDocs, NoteBox, ReturnForm, Tabs } from './Client';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +50,11 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
     <div className="pcols">
       <Kv icon="link" title="Invite" rows={[['Email', inv.email], ['Mobile', inv.mobile], ['Category', inv.categoryPreset ? categoryLabel(inv.categoryPreset) : 'Investor chooses'], ['Expires', fmtDateTime(inv.expiresAt)], ['Use', 'One investor only']]} />
       <div className="panel"><p className="ptitle"><I id="clock" />Progress</p>
-        {st === 'prog' ? <>
+        {st === 'ret' ? <>
+          <b>Returned for correction{inv.returnCount && inv.returnCount > 1 ? ` (${inv.returnCount} times)` : ''}</b>
+          <p className="muted" style={{ margin: '6px 0 10px' }}>Sent back {fmtDateTime(inv.returnedAt)}. {inv.lastVerifiedAt && inv.returnedAt && new Date(inv.lastVerifiedAt) > new Date(inv.returnedAt) ? 'The investor has opened the form again.' : 'The investor hasn\u2019t opened it yet.'}</p>
+          <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 13.5 }}>{inv.returnNote}</p>
+        </> : st === 'prog' ? <>
           <b>Step {step} of 5 · {STEPS[step - 1]}</b>
           <div className="progress"><i style={{ width: `${step * 20 - 10}%` }} /></div>
           <ol className="stepdots">{STEPS.map((s, i) => <li key={s} className={i + 1 < step ? 'd' : i + 1 === step ? 'o' : ''}>{s}</li>)}</ol>
@@ -91,6 +95,13 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
         <a className="btn" href={`/api/admin/invites/${id}/pdf/kyc`} target="_blank" rel="noopener" style={{ background: 'rgba(255,255,255,.1)', color: '#fff', marginTop: 8, width: '100%' }}><I id="file" />KYC form</a>
       </div>
     </div>
+  ) : st === 'ret' && inv.pdf?.kyc ? (
+    <div className="card pad"><p className="ptitle"><I id="stack" />Last submitted</p>
+      <p className="muted" style={{ margin: '0 0 12px' }}>The version that was returned. It&apos;s replaced when the investor submits again.</p>
+      <div style={{ display: 'grid', gap: 8 }}>
+        <a className="btn ghost" href={`/api/admin/invites/${id}/pdf/kyc`} target="_blank" rel="noopener"><I id="file" />KYC form</a>
+        {inv.pdf?.docs ? <a className="btn ghost" href={`/api/admin/invites/${id}/pdf/docs`} target="_blank" rel="noopener"><I id="stack" />Merged documents</a> : null}
+      </div></div>
   ) : <div className="card pad"><p className="ptitle"><I id="stack" />Documents PDF</p><p className="muted" style={{ margin: 0 }}>The merged PDF appears here once the investor submits.</p></div>;
 
   const head = (
@@ -99,6 +110,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
       crumbs={[{ label: 'Investors', href: '/admin/investors' }, { label: inv.name }]}
       title={<>{inv.name} {badge}</>}
       actions={done ? <>
+        <ReturnForm id={id} name={inv.name} />
         <AskDocs id={id} name={inv.name} />
         {inv.verifiedAt
           ? <ActionButton id={id} action="unverify" name={inv.name} className="btn ghost"><I id="check" />Verified {fmtDate(inv.verifiedAt)}</ActionButton>

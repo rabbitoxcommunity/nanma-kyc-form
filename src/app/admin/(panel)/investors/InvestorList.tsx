@@ -6,7 +6,7 @@ import { STATUS_LABEL, STATUS_TINT, type Status } from '@/lib/status';
 import { initials } from '@/lib/format';
 
 type R = { id: string; name: string; email: string; pan: string; reference: string; status: Status; verified: boolean; category: string; exp: string; left: string };
-const FILTERS: [string, string][] = [['all', 'All'], ['done', 'Submitted'], ['ver', 'Verified'], ['prog', 'In progress'], ['sent', 'Link sent'], ['exp', 'Expired']];
+const FILTERS: [string, string][] = [['all', 'All'], ['done', 'Submitted'], ['ver', 'Verified'], ['ret', 'Returned'], ['prog', 'In progress'], ['sent', 'Link sent'], ['exp', 'Expired']];
 const PAGE = 25;
 const match = (r: R, f: string) => f === 'all' || (f === 'ver' ? r.verified : r.status === f || (f === 'exp' && r.status === 'rev'));
 

@@ -65,6 +65,19 @@ export const POST = route<Ctx>(async (req, { params }) => {
       await inv!.save();
       return json({ ok: true, message: 'Note saved' });
     }
+    case 'return': {
+      if (!done) fail(400, 'Only submitted applications can be returned.');
+      const note = str(b.message, 2000);
+      if (!note) fail(400, 'Write what the investor should correct.');
+      const s = await getSettings();
+      // Reopen the form with everything they filled in and uploaded. The last PDF stays viewable until they submit again.
+      inv!.submittedAt = undefined; inv!.verifiedAt = undefined; inv!.revokedAt = undefined;
+      inv!.returnedAt = new Date(); inv!.returnNote = note!; inv!.returnCount = (inv!.returnCount || 0) + 1;
+      inv!.deviceHash = undefined; inv!.deviceLockedAt = undefined;
+      await issueLink(inv!, { expiresAt: new Date(Date.now() + s.defaultValidityDays * 86400_000) });
+      await logEvent(inv!._id, 'returned', `Returned to ${inv!.name} for corrections: ${note}`);
+      return json({ ok: true, message: 'Returned to the investor with a new link' });
+    }
     case 'askdocs': {
       const message = str(b.message, 2000);
       if (!message) fail(400, 'Write what the investor should send.');

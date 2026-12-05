@@ -60,14 +60,15 @@ export const POST = route<Ctx>(async (req, { params }) => {
         pdf: { kyc: kycName, kycSize: pdf.kyc.length, kycPages: pdf.kycPages, docs: docsName, docsSize: pdf.docs.length, docsPages: pdf.docsPages },
         step: 5,
       },
-      $unset: { submitLock: 1 },
+      $unset: { submitLock: 1, returnedAt: 1, returnNote: 1 },
     });
     for (const f of dropped) await removeFile(id, f.storedName);
-    await logEvent(invite._id, 'submitted', `${invite.name} submitted their KYC (to be signed by hand)`);
+    const corrected = !!invite.returnedAt;
+    await logEvent(invite._id, 'submitted', corrected ? `${invite.name} corrected and resubmitted their KYC` : `${invite.name} submitted their KYC (to be signed by hand)`);
 
     try {
       const attach = pdf.kyc.length <= 8 * 1024 * 1024;
-      await submittedMail({ to: invite.email, name: invite.name, reference, pdfPath: attach ? filePath(id, kycName) : undefined });
+      await submittedMail({ to: invite.email, name: invite.name, reference, corrected, pdfPath: attach ? filePath(id, kycName) : undefined });
       await logEvent(invite._id, 'emailed', attach ? 'KYC PDF emailed to investor' : 'Confirmation emailed to investor (PDF too large to attach)');
     } catch (e) {
       console.error('submitted mail failed', e);

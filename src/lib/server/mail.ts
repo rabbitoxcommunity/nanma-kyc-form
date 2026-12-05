@@ -70,6 +70,19 @@ export function inviteMail(o: { to: string; name: string; link: string; closes: 
   });
 }
 
+export function returnMail(o: { to: string; name: string; link: string; closes: string; note: string; reference?: string; reminder?: boolean }) {
+  const title = o.reminder ? 'Reminder: please correct your KYC' : 'Please correct your KYC';
+  const intro = `Dear ${esc(o.name)}, Nanma Mall Thodupuzha LLP checked your KYC application${o.reference ? ` (${esc(o.reference)})` : ''} and needs a few details corrected:`;
+  const box = `<div style="margin:0 0 14px;padding:12px 14px;background:#F3F6FB;border-left:3px solid #1A58D3;border-radius:6px;color:#131A2C">${esc(o.note).replace(/\n/g, '<br>')}</div>`;
+  const after = 'Open your link, confirm with the code we email you, correct the details and submit again. Everything you filled in before is already there.';
+  return send({
+    to: o.to,
+    subject: `${title}${o.reference ? ' – ' + o.reference : ''} – Nanma Mall Thodupuzha LLP`,
+    html: layout(title, p(intro) + box + p(after) + cta(o.link, 'Correct my KYC'), `Open until ${esc(o.closes)}. Only for you, so please don't forward it. Your earlier link no longer works.`),
+    text: `${title}\n\nDear ${o.name}, Nanma Mall Thodupuzha LLP checked your KYC application${o.reference ? ` (${o.reference})` : ''} and needs a few details corrected:\n\n${o.note}\n\n${after}\n\nCorrect my KYC: ${o.link}\n\nOpen until ${o.closes}. Only for you, so please don't forward it.`,
+  });
+}
+
 export function otpMail(o: { to: string; code: string; purpose: 'access' | 'sign' }) {
   const what = o.purpose === 'sign' ? 'sign your KYC application' : 'open your KYC form';
   return send({
@@ -80,16 +93,16 @@ export function otpMail(o: { to: string; code: string; purpose: 'access' | 'sign
   });
 }
 
-export function submittedMail(o: { to: string; name: string; reference: string; pdfPath?: string }) {
-  const body = p(`Dear ${esc(o.name)}, Nanma Mall Thodupuzha LLP has received your KYC application and documents.`) +
+export function submittedMail(o: { to: string; name: string; reference: string; pdfPath?: string; corrected?: boolean }) {
+  const body = p(`Dear ${esc(o.name)}, Nanma Mall Thodupuzha LLP has received your ${o.corrected ? 'corrected ' : ''}KYC application and documents.`) +
     p(`Your reference is <b style="color:#131A2C">${esc(o.reference)}</b>.`) +
     p(o.pdfPath ? 'A copy of your KYC PDF is attached.' : 'Your PDF was too large to attach. Please keep the copy you downloaded after submitting, or ask the LLP team for one.') +
     p('The LLP team checks your documents, usually within 5 working days. You\'ll hear from them by email if anything else is needed.');
   return send({
     to: o.to,
-    subject: `KYC received – ${o.reference}`,
-    html: layout('Application received', body),
-    text: `Dear ${o.name}, we have received your KYC application. Reference: ${o.reference}.`,
+    subject: `${o.corrected ? 'Corrected KYC' : 'KYC'} received – ${o.reference}`,
+    html: layout(o.corrected ? 'Corrected application received' : 'Application received', body),
+    text: `Dear ${o.name}, we have received your ${o.corrected ? 'corrected ' : ''}KYC application. Reference: ${o.reference}.`,
     attachments: o.pdfPath ? [{ filename: `${o.reference}.pdf`, path: o.pdfPath }] : undefined,
   });
 }
