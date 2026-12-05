@@ -472,6 +472,8 @@ main{margin-top:22px!important}
 .empty{padding:28px 24px;color:var(--muted);font-size:13.5px}
 .modal{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:16px;background:rgba(8,20,50,.45)}
 .modal .card{width:100%;max-width:520px}
+/* Dialogs opened from the page header must not inherit the header's white text. */
+.modal .card p{color:var(--muted);max-width:none}
 .auth-mark{height:auto}
 .timeline a{color:inherit}
 .docs.big li .btn{flex:none}
