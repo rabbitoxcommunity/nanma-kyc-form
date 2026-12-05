@@ -36,6 +36,10 @@ export function DocCard({ def, file, token, onFiles, onSession, wide }: {
     }
   };
 
+  const tpl = def.template ? (
+    <a className="tpl" href={def.template.href} download aria-label={`${def.template.label} for ${def.label}`}><I id="download" />{def.template.label}</a>
+  ) : null;
+
   const inputs = (
     <>
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => go(e.target.files?.[0])} />
@@ -60,12 +64,12 @@ export function DocCard({ def, file, token, onFiles, onSession, wide }: {
   if (file) return (
     <div className="doc up" style={wide ? { gridColumn: '1/-1' } : undefined}>{inputs}<div className="thumb"><I id="file" /></div>
       <div className="t"><b>{def.label}</b><small className="fn">{file.name} · {mb(file.size)}</small>
-        <button type="button" className="chg" onClick={() => pick.current?.click()}>Replace</button></div>
+        <button type="button" className="chg" onClick={() => pick.current?.click()}>Replace</button>{tpl}</div>
       <span className="done"><I id="check" /></span></div>
   );
   return (
     <div className="doc" style={wide ? { gridColumn: '1/-1' } : undefined}>{inputs}<div className="thumb"><I id="upload" /></div>
-      <div className="t"><b>{def.label}{def.required ? <span className="req">REQUIRED</span> : null}</b>{def.hint ? <small>{def.hint}</small> : null}<small className="lim">PDF, JPG or PNG · max 3 MB</small></div>
+      <div className="t"><b>{def.label}{def.required ? <span className="req">REQUIRED</span> : null}</b>{def.hint ? <small>{def.hint}</small> : null}{tpl}<small className="lim">PDF, JPG or PNG · max 3 MB</small></div>
       {btns()}</div>
   );
 }

@@ -45,7 +45,8 @@ export const B1_MODES = ['NEFT / RTGS', 'Cheque', 'SWIFT / wire transfer', 'Othe
 export const b1ModesFor = (category?: string) => (category === 'ind' ? B1_MODES.slice(0, 2) : B1_MODES);
 export const B2_TYPES = ['Resident', 'NRO'];
 
-export type DocDef = { key: string; label: string; required: boolean; hint?: string };
+/** `template` is a blank form the investor downloads, fills in, signs and uploads back. */
+export type DocDef = { key: string; label: string; required: boolean; hint?: string; template?: { href: string; label: string } };
 
 export const DOCS_EVERY: DocDef[] = [
   { key: 'pan', label: 'PAN card', required: true },
@@ -73,7 +74,7 @@ export const DOCS_BY_CATEGORY: Record<CategoryKey, { title: string; docs: DocDef
       { key: 'nri_residence', label: 'Proof of residence', required: true, hint: 'Of the country you live in' },
       { key: 'nri_overseas_addr', label: 'Overseas address proof', required: true, hint: 'Utility bill, bank statement or government document' },
       { key: 'nri_indian_addr', label: 'Indian address proof', required: false, hint: 'Only if you gave an Indian permanent address' },
-      { key: 'nri_sched3', label: 'Schedule III declaration (NRI/OCI admission)', required: true, hint: 'Required under Clause 7.8(d) of the LLP Agreement' },
+      { key: 'nri_sched3', label: 'Schedule III declaration (NRI/OCI admission)', required: true, hint: 'Required under Clause 7.8(d) of the LLP Agreement. Download the form, fill it in, sign it and upload it here.', template: { href: '/templates/Schedule-III-NRI-declaration.docx', label: 'Download form (.docx)' } },
       { key: 'nri_tin', label: 'TIN (Tax Identification Number)', required: false, hint: 'Issued by the country you live in' },
       { key: 'nri_rescert', label: 'Residential certificate', required: false, hint: 'Issued by the country you live in' },
     ],

@@ -284,6 +284,10 @@ main.wrap{margin-top:20px}
 .seg.bad,.choices.bad{outline:1.5px solid #F1B9B4;outline-offset:3px;border-radius:12px}
 .decl.bad{border-color:#F1B9B4;background:#FFF7F6}
 .need .doc:not(.up){border-color:#F1B9B4;background:#FFF7F6}
+.doc .tpl{display:inline-flex;align-items:center;gap:6px;margin:6px 0 4px;padding:6px 10px;border:1.5px solid #C9D6F0;border-radius:8px;background:var(--accent-tint);color:var(--accent-deep);font-weight:700;font-size:12.5px;text-decoration:none}
+.doc .tpl:hover{border-color:var(--accent)}
+.doc .tpl svg{width:15px;height:15px}
+.doc.up .tpl{display:flex;width:max-content;max-width:100%}
 .doc .chg{color:var(--accent-deep);font-weight:700;font-size:12.5px;margin-top:2px}
 .btn:disabled{opacity:.55;cursor:default}
 .f input:disabled{opacity:.6}
