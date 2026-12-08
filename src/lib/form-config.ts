@@ -77,6 +77,8 @@ export const DOCS_BY_CATEGORY: Record<CategoryKey, { title: string; docs: DocDef
       { key: 'nri_sched3', label: 'Schedule III declaration (NRI/OCI admission)', required: true, hint: 'Required under Clause 7.8(d) of the LLP Agreement. Download the form, fill it in, sign it and upload it here.', template: { href: '/templates/Schedule-III-NRI-declaration.docx', label: 'Download form (.docx)' } },
       { key: 'nri_tin', label: 'TIN (Tax Identification Number)', required: false, hint: 'Issued by the country you live in' },
       { key: 'nri_rescert', label: 'Residential certificate', required: false, hint: 'Issued by the country you live in' },
+      { key: 'nri_nom_pan', label: 'Nominee PAN', required: false, hint: 'Needed if you named a nominee' },
+      { key: 'nri_nom_id', label: 'Nominee ID proof', required: false, hint: 'Any government ID. Needed if you named a nominee' },
     ],
   },
 };
@@ -115,13 +117,14 @@ export const DECLARATIONS: { key: keyof NonNullable<KycData['decl']>; title: str
   { key: 'accurate', title: 'Everything I gave is accurate', short: 'Information is accurate', text: 'I/We confirm that the information and documents provided are true, complete and accurate to the best of my/our knowledge.' },
 ];
 
+const NOMINEE_DOCS = ['ind_nom_pan', 'ind_nom_id', 'nri_nom_pan', 'nri_nom_id'];
+
 /** Every document that applies to this investor, in display order, with requiredness resolved. */
 export function docsFor(data: KycData): DocDef[] {
   const cat = DOCS_BY_CATEGORY[data.category as CategoryKey] ?? DOCS_BY_CATEGORY.ind;
   const nominee = !!data.nomineeName?.trim();
-  const catDocs = cat.docs.map((d) =>
-    (d.key === 'ind_nom_pan' || d.key === 'ind_nom_id') && nominee ? { ...d, required: true } : d,
-  );
+  // Nominee documents become required once a nominee is named.
+  const catDocs = cat.docs.map((d) => (NOMINEE_DOCS.includes(d.key) && nominee ? { ...d, required: true } : d));
   const bank = [DOC_BANK1, ...(data.b2?.same ? [] : [DOC_BANK2])];
   return [...DOCS_EVERY, ...catDocs, ...bank];
 }
