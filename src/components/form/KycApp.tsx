@@ -41,7 +41,15 @@ export default function KycApp(p: Props) {
   const stepRef = useRef(1);
 
   /* ---------- load + save ---------- */
-  const sessionEnded = useCallback(() => { setBanner('Your session ended. Please confirm your email again to continue.'); setView('verify'); }, []);
+  // Changing view clears the banner, so a message meant for the next view is carried across the change.
+  const carried = useRef('');
+  const viewNow = useRef(view);
+  viewNow.current = view;
+  const showOn = useCallback((v: View, msg: string) => {
+    if (viewNow.current === v) { setBanner(msg); return; }
+    carried.current = msg; setView(v);
+  }, []);
+  const sessionEnded = useCallback(() => showOn('verify', 'Your session ended. Please confirm your email again to continue.'), [showOn]);
 
   const load = useCallback(async () => {
     try {
@@ -101,7 +109,7 @@ export default function KycApp(p: Props) {
   }, []);
   const val = (path: string): any => { const [a, b] = path.split('.'); const x = (data as Record<string, any>)[a]; return b ? x?.[b] : x; };
 
-  useEffect(() => { window.scrollTo(0, 0); setBanner(''); }, [view]);
+  useEffect(() => { window.scrollTo(0, 0); setBanner(carried.current); carried.current = ''; }, [view]);
 
   // Step 4 starts with the investor's own name and "Self" for individuals.
   useEffect(() => {
@@ -448,7 +456,7 @@ export default function KycApp(p: Props) {
 
   if (view === 5) body = (
     <ReviewSign p={p} data={data} files={files} email={email} goStep={goStep} onSession={sessionEnded}
-      onDone={(r) => { setDone(r); setView('done'); }} onError={(m, s) => { setBanner(m); if (s && s !== 5) setView(s as View); }} banner={bannerEl} />
+      onDone={(r) => { setDone(r); setView('done'); }} onError={(m, s) => (s && s !== 5 ? showOn(s as View, m) : setBanner(m))} banner={bannerEl} />
   );
 
   return (
